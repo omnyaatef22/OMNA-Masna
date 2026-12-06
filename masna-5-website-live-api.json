@@ -10,7 +10,7 @@
      "allowedOrigins": "https://omnyaatef22.github.io"
     }
    },
-   "id": "61a8efe2-9256-4163-b3c5-c895b525dc1b",
+   "id": "d46eef22-61ff-4d65-9bb0-afc4d46b51bd",
    "name": "Plant Request",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -18,7 +18,7 @@
     0,
     0
    ],
-   "webhookId": "40ac37be-484c-4343-8c70-36e88eb03fdf"
+   "webhookId": "075a5010-3dee-4a3a-aa93-f435b76f83d3"
   },
   {
    "parameters": {
@@ -34,7 +34,7 @@
     },
     "options": {}
    },
-   "id": "1109a9db-cd48-47af-af27-4920e09c541d",
+   "id": "df712519-dcf8-475a-ae9f-c796db3815f4",
    "name": "Plant Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -67,7 +67,7 @@
     },
     "options": {}
    },
-   "id": "e7a4e71e-e36d-453a-a15c-b121d8f964ca",
+   "id": "529f7b53-cbd0-44bd-8e50-7eeff6199d02",
    "name": "Plant Work Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -100,7 +100,7 @@
     },
     "options": {}
    },
-   "id": "3f803690-74a0-49ba-8283-d8193fe6dd13",
+   "id": "b012d939-a008-4cd8-9485-c11d084889aa",
    "name": "Plant Parts",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -133,7 +133,7 @@
     },
     "options": {}
    },
-   "id": "fee7e2cd-5848-40b6-9775-0b573c225f11",
+   "id": "c617fb54-6817-46c1-a59f-2c91d3f2e659",
    "name": "Plant Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -156,7 +156,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Plant Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// Everything the website shows: machines, trends, work orders and KPIs. No tokens, emails or keys.\nconst A = $('Plant Assets').all().map(i => i.json).filter(a => a.asset_id);\nconst W = $('Plant Work Orders').all().map(i => i.json).filter(w => w.wo_id);\nconst real = W.filter(w => w.source !== 'website');\nconst done = real.filter(w => w.status === 'done');\nconst assets = A.map(a => ({ id: a.asset_id, name: a.name, type: a.type, area: a.area, criticality: a.criticality, duty: a.duty, rpm: num(a.rpm), kw: num(a.power_kw),\n  base: { vib: num(a.base_vib), temp: num(a.base_temp), current: num(a.base_current), rated: num(a.rated_current) }, status: a.status, vib: num(a.vib), temp: num(a.temp), current: num(a.current),\n  bands: [num(a.band_1x), num(a.band_2x), num(a.band_hf)], zone: a.zone, health: num(a.health), risk: a.risk, rul_days: a.rul_days === '' ? null : num(a.rul_days), trend: a.trend,\n  vib_hist: String(a.vib_hist || '').split(',').map(Number).filter(Number.isFinite), temp_hist: String(a.temp_hist || '').split(',').map(Number).filter(Number.isFinite),\n  updated_at: a.updated_at, last_maintenance: a.last_maintenance, open_wo: a.open_wo, cost_h: num(a.downtime_cost_h), map: [num(a.map_x), num(a.map_y)] }));\nconst wos = W.slice(-12).reverse().map(w => ({ id: w.wo_id, created_at: w.created_at, asset_id: w.asset_id, asset: w.asset, priority: w.priority, failure_mode: w.failure_mode, confidence: num(w.confidence),\n  explanation: w.explanation, steps: String(w.steps || '').split(' | ').filter(Boolean), parts: w.parts, est_hours: num(w.est_hours), status: w.status, due: w.due,\n  completed_at: w.completed_at, root_cause: w.root_cause, cost_avoided: num(w.cost_avoided), source: w.source, tech: w.assigned_to === 'T-DEMO' ? 'demo technician' : w.assigned_to }));\nconst low = $('Plant Parts').all().map(i => i.json).filter(p => p.part_no && num(p.stock) <= num(p.min_stock)).map(p => ({ part_no: p.part_no, name: p.name, stock: num(p.stock) }));\nreturn [{ json: { ok: true, updated: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), plant: { name: S.plant_name, place: S.plant_place }, assets, work_orders: wos,\n  kpi: { open: real.filter(w => ['open', 'in_progress'].includes(w.status)).length, done: done.length, avoided: real.reduce((s, w) => s + num(w.cost_avoided), 0),\n    mttr_h: done.length ? Number((done.reduce((s, w) => s + num(w.downtime_min), 0) / done.length / 60).toFixed(1)) : null, at_risk: assets.filter(a => a.risk !== 'ok' && a.id !== 'DP-1').length }, low_stock: low } }];"
    },
-   "id": "e8635c3a-f2fc-41f0-9d38-fdc685b9ace6",
+   "id": "8efc6e0a-1fb3-422e-b7e0-60208195a43d",
    "name": "Build Plant Board",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -180,7 +180,7 @@
      }
     }
    },
-   "id": "e1b4a4ac-1015-42d4-b395-8c6c026e73e6",
+   "id": "dd833ced-77a7-44e1-af15-6e2b26586cef",
    "name": "Send Plant",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -198,7 +198,7 @@
      "allowedOrigins": "https://omnyaatef22.github.io"
     }
    },
-   "id": "9e8b0fd2-13c4-4fd3-b239-6293dafbb713",
+   "id": "168f0dd9-bbb5-40e9-9069-1359300c3967",
    "name": "Fault Request",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -206,7 +206,7 @@
     0,
     300
    ],
-   "webhookId": "83b2de1f-a3a7-455e-8e7e-1e4c2b6d4a90"
+   "webhookId": "44cf0aaa-4837-4f5a-baea-37e1494afc00"
   },
   {
    "parameters": {
@@ -222,7 +222,7 @@
     },
     "options": {}
    },
-   "id": "ecad73b2-e8f0-4d9a-b5bb-15348563c33a",
+   "id": "7d6e98e2-f4c0-4451-858b-7642dbd2dfa0",
    "name": "Fault Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -255,7 +255,7 @@
     },
     "options": {}
    },
-   "id": "ba630326-260b-4306-82f5-4947813666d9",
+   "id": "d87725cc-6c61-43f5-a08a-4fe01b159dd6",
    "name": "Fault Work Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -278,7 +278,7 @@
    "parameters": {
     "jsCode": "// At most 10 website faults per hour, to protect the Gemini quota.\nconst st = $getWorkflowStaticData('global'), hour = $now.toFormat('yyyy-MM-dd-HH'), key = 'faults';\nif (st[key + '_h'] !== hour) { st[key + '_h'] = hour; st[key + '_n'] = 0; }\nif (st[key + '_n'] >= 10) return [{ json: { ok: false, error: 'The demo is busy right now. Please try again in an hour.' } }];\nst[key + '_n'] += 1;\nconst num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\nconst parseT = s => { const d = DateTime.fromFormat(String(s || ''), 'yyyy-MM-dd H:mm', { zone: 'Africa/Cairo' }); return d.isValid ? d : null; };\n\nconst SIG = { // what each fault does to the signals as wear grows from 0 to 1\n  bearing:      w => ({ vib: 7 * w ** 2, hf: 6 * w ** 2, x1: 0.2 * w, x2: 0.2 * w, temp: 24 * w ** 1.5, cur: 0.02 * w }),\n  misalignment: w => ({ vib: 4.5 * w ** 1.3, hf: 0.3 * w, x1: 0.8 * w, x2: 4 * w, temp: 10 * w, cur: 0.08 * w }),\n  imbalance:    w => ({ vib: 5 * w ** 1.2, hf: 0.2 * w, x1: 5 * w, x2: 0.5 * w, temp: 4 * w, cur: 0.03 * w }),\n  overheat:     w => ({ vib: 1 * w, hf: 0.3 * w, x1: 0.2 * w, x2: 0.2 * w, temp: 35 * w, cur: 0.15 * w }),\n  cavitation:   w => ({ vib: 3.5 * w, hf: 3 * w, x1: 0.6 * w, x2: 0.3 * w, temp: 1.2 * w, cur: -0.16 * w }),   // starved pump: noisy, but it draws less current and hardly heats\n  none:         w => ({ vib: 0.3 * w, hf: 0.1 * w, x1: 0.1 * w, x2: 0.1 * w, temp: 2 * w, cur: 0 }),\n};\nconst RATE = { bearing: 0.004, misalignment: 0.003, imbalance: 0.004, overheat: 0.005, cavitation: 0.006, none: 0.0004 };\nconst zoneOf = v => v < 1.4 ? 'A' : v < 2.8 ? 'B' : v < 4.5 ? 'C' : 'D';   // ISO 10816-3, group 2, rigid foundation (mm/s RMS)\nconst gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };\nfunction reading(a, running) {\n  const w = Math.max(0, Math.min(1, num(a.wear))), s = (SIG[a.fault] || SIG.none)(w), n = () => 1 + gauss() * 0.04;\n  if (!running) return { vib: Number((0.15 * n()).toFixed(2)), temp: Number((num(a.base_temp) - 18 + s.temp * 0.3).toFixed(1)), current: 0, band_1x: 0.05, band_2x: 0.02, band_hf: 0.03 };\n  return { vib: Number(((num(a.base_vib) + s.vib) * n()).toFixed(2)), temp: Number((num(a.base_temp) + s.temp + gauss() * 0.6).toFixed(1)),\n    current: Number((num(a.base_current) * (1 + s.cur) * n()).toFixed(1)), band_1x: Number(((num(a.base_vib) * 0.55 + s.x1) * n()).toFixed(2)),\n    band_2x: Number(((num(a.base_vib) * 0.2 + s.x2) * n()).toFixed(2)), band_hf: Number(((num(a.base_vib) * 0.15 + s.hf) * n()).toFixed(2)) };\n}\nconst hist = s => String(s || '').split(',').map(Number).filter(Number.isFinite);\n// Least-squares slope per running hour; it only counts as a trend when it is clearly larger than the sensor noise.\nfunction slope(ys) { const n = ys.length; if (n < 6) return 0; const mx = (n - 1) / 2, my = ys.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0; ys.forEach((y, i) => { sxy += (i - mx) * (y - my); sxx += (i - mx) ** 2; });\n  const k = sxy / sxx, res = ys.reduce((s, y, i) => s + (y - (my + k * (i - mx))) ** 2, 0), se = Math.sqrt(res / (n - 2) / sxx); return Math.abs(k) > 3 * se ? k : 0; }\nfunction health(a) {\n  const vib = num(a.vib), temp = num(a.temp), cur = num(a.current), vh = hist(a.vib_hist).slice(-24);\n  const zone = zoneOf(vib), k = slope(vh), hours = a.duty === '24/7' ? 24 : 16;\n  const rul = k > 0.005 && vib < 4.5 ? Number(((4.5 - vib) / k / hours).toFixed(1)) : vib >= 4.5 ? 0 : '';\n  const tempEx = Math.max(0, temp - (num(a.base_temp) + 12)), curDev = num(a.rated_current) ? Math.abs(cur - num(a.base_current)) / num(a.rated_current) : 0;\n  let score = 100 - { A: 0, B: 8, C: 35, D: 60 }[zone] - tempEx * 1.6 - (a.status === 'stopped' ? 0 : curDev * 60) - (rul !== '' && rul < 14 ? (14 - rul) * 2 : 0);\n  score = Math.round(Math.max(0, Math.min(100, score)));\n  const risk = zone === 'D' || score < 40 || (rul !== '' && rul < 2) ? 'critical' : zone === 'C' || score < 65 || (rul !== '' && rul < 7) ? 'warning' : 'ok';\n  return { zone, health: score, risk, rul_days: rul, trend: k > 0.01 ? 'rising' : k < -0.01 ? 'falling' : 'stable' };\n}\nconst push = (s, v, n = 48) => hist(s).concat([v]).slice(-n).join(',');\n\n// A visitor breaks the website's demo pump (DP-1 only). Twelve hours of wear are fast-forwarded so the trend is visible at once.\nconst b = $('Fault Request').first().json.body || {};\nconst fault = ['bearing', 'misalignment', 'imbalance', 'overheat', 'cavitation'].includes(b.fault) ? b.fault : 'bearing';\nconst a0 = $('Fault Assets').all().map(i => i.json).find(a => a.asset_id === 'DP-1');\nif (!a0) return [{ json: { ok: false, error: 'The demo pump is missing.' } }];\nconst open = $('Fault Work Orders').all().map(i => i.json).find(x => x.asset_id === 'DP-1' && ['open', 'in_progress'].includes(x.status));\nif (open) return [{ json: { ok: false, busy: true, error: `The demo pump already has work order ${open.wo_id} open. Close it in the technician app first.`, wo_id: open.wo_id } }];\nconst now = $now.setZone('Africa/Cairo'), stamp = now.toFormat('yyyy-MM-dd HH:mm');\nlet a = { ...a0, fault, status: 'running', wear: 0, vib_hist: '', temp_hist: '' }, x = null;\nfor (let k = 0; k < 14; k++) { a.wear = Math.min(0.95, 0.12 + k * 0.045); x = reading(a, true); a.vib_hist = push(a.vib_hist, x.vib); a.temp_hist = push(a.temp_hist, x.temp); }\na = { ...a, ...x }; const h = health(a);\nreturn [{ json: { ok: true, fault, row: { asset_id: 'DP-1', fault, wear: Number(a.wear.toFixed(3)), wear_rate: 0.03, status: 'running', ...x, ...h, vib_hist: a.vib_hist, temp_hist: a.temp_hist, updated_at: stamp, open_wo: '' },\n  trigger: `Website demo: vibration ${x.vib} mm/s (zone ${h.zone}), health ${h.health}/100, trend ${h.trend}.` } }];"
    },
-   "id": "7f9e3adb-6733-42a4-affc-8ae07c8b4dfe",
+   "id": "f2523b8a-a0b8-4b62-a5c1-fa47d9cc18da",
    "name": "Inject Fault",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -298,7 +298,7 @@
      },
      "conditions": [
       {
-       "id": "c5ff30b8-5f4e-4d1b-a170-17efd2c87bb5",
+       "id": "08d00af2-f0dd-4878-84d7-01e90b49941b",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -312,7 +312,7 @@
     },
     "options": {}
    },
-   "id": "d4b3b102-caed-4d01-9521-8e9eb55e3408",
+   "id": "a304b499-2613-44c3-83d1-1368a695f6a8",
    "name": "Injected?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -325,7 +325,7 @@
    "parameters": {
     "jsCode": "return [{ json: $json.row }];"
    },
-   "id": "44b7ce51-8b87-4594-837c-8e7c4d6071e2",
+   "id": "3094c29f-0187-4846-a6b2-0e99cdcd5fc9",
    "name": "Demo Pump Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -359,7 +359,7 @@
     },
     "options": {}
    },
-   "id": "b50c1d28-189e-4612-bf52-e7a9c0d09027",
+   "id": "f44ead44-77ef-40f1-bc1f-863038d5d9b3",
    "name": "Update Demo Pump",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -431,7 +431,7 @@
      "waitForSubWorkflow": true
     }
    },
-   "id": "8148fbce-cee1-41cf-aac9-50cde28b975b",
+   "id": "dd6e257e-3225-458e-bdb1-2f2018006926",
    "name": "Run Engine",
    "type": "n8n-nodes-base.executeWorkflow",
    "typeVersion": 1.3,
@@ -444,7 +444,7 @@
    "parameters": {
     "jsCode": "// The visitor sees what they broke next to what the AI concluded without being told.\nconst f = $('Inject Fault').first().json, e = $json;\nreturn [{ json: { ok: !!e.ok, injected: f.fault, readings: f.row, wo: e.wo || null, tech: e.tech || '', error: e.ok ? '' : (e.error || 'The work order could not be created.') } }];"
    },
-   "id": "9dbd9630-6738-4ba6-9825-0b24767f49a7",
+   "id": "b65f2854-3e3a-4a38-a628-0fd6796d35ab",
    "name": "Fault Answer",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -468,7 +468,7 @@
      }
     }
    },
-   "id": "07686359-7d7e-4f29-88b9-ddba73ec1797",
+   "id": "b57d8241-dcc4-4207-b1a8-6f6e75f43584",
    "name": "Send Fault",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -492,7 +492,7 @@
      }
     }
    },
-   "id": "c23a5d49-842e-427c-841b-30dc7da904e9",
+   "id": "d3be1ec6-d10f-46b1-a846-a35e0a1f55f6",
    "name": "Send Fault Problem",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -510,7 +510,7 @@
      "allowedOrigins": "https://omnyaatef22.github.io"
     }
    },
-   "id": "6f439160-0ef3-4e66-b2a9-67888b6031c0",
+   "id": "a19b8a0c-afe7-477c-bc96-9ef0d1cb3553",
    "name": "Copilot Request",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -518,7 +518,7 @@
     0,
     600
    ],
-   "webhookId": "f6c62def-33cf-4777-9837-664b034d9e3e"
+   "webhookId": "ae303dfc-d34f-442d-8adf-e8e81a340e84"
   },
   {
    "parameters": {
@@ -534,7 +534,7 @@
     },
     "options": {}
    },
-   "id": "3791d218-0a1d-408a-8f1f-db4d8b37d8c7",
+   "id": "2c409fa5-7582-473b-b0e1-1eccdb933cf8",
    "name": "Copilot Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -567,7 +567,7 @@
     },
     "options": {}
    },
-   "id": "b3c6c550-8891-42f5-97ad-ffd57433da46",
+   "id": "00e81bb6-aa08-4045-b56f-8c749c2c952b",
    "name": "Copilot Parts",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -590,7 +590,7 @@
    "parameters": {
     "jsCode": "// At most 20 website questions per hour, to protect the Gemini quota.\nconst st = $getWorkflowStaticData('global'), hour = $now.toFormat('yyyy-MM-dd-HH'), key = 'questions';\nif (st[key + '_h'] !== hour) { st[key + '_h'] = hour; st[key + '_n'] = 0; }\nif (st[key + '_n'] >= 20) return [{ json: { ok: false, error: 'The demo is busy right now. Please try again in an hour.' } }];\nst[key + '_n'] += 1;\n\n// The maintenance copilot answers with the live condition of every machine and the spare-parts list in front of it.\nconst q = String(($('Copilot Request').first().json.body || {}).question || '').trim().slice(0, 500);\nif (q.length < 4) return [{ json: { ok: false, error: 'Please write a question.' } }];\nconst A = $('Copilot Assets').all().map(i => i.json).filter(a => a.asset_id).map(a => `${a.asset_id} ${a.name} (${a.type}, ${a.power_kw} kW, ${a.rpm} rpm): ${a.status}, vib ${a.vib} mm/s zone ${a.zone} (baseline ${a.base_vib}), bands 1x ${a.band_1x} 2x ${a.band_2x} HF ${a.band_hf}, temp ${a.temp} °C (baseline ${a.base_temp}), current ${a.current} A, health ${a.health}/100, trend ${a.trend}, last maintenance ${a.last_maintenance}`).join('\\n');\nconst P = $('Copilot Parts').all().map(i => i.json).filter(p => p.part_no).map(p => `${p.part_no} ${p.name} (fits ${p.fits}, stock ${p.stock})`).join('; ');\nconst prompt = `You are the maintenance copilot of a packaging plant in Egypt. Live condition data:\\n${A}\\nSpare parts: ${P}\\nA technician asks: «${q}»\nAnswer in the language of the question (Arabic or English), in at most 130 words. Be practical and specific to these machines and numbers, put safety first (lockout-tagout), and say when to stop the machine. If the question is not about maintenance, say you only help with this plant.\nReturn only JSON: {\"answer\":\"\",\"assets\":[\"asset ids you referred to\"]}`;\nreturn [{ json: { ok: true, q, body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, responseMimeType: 'application/json' } } } }];"
    },
-   "id": "8837b673-ca5d-4270-a8ea-26adb35a3280",
+   "id": "29994f94-6a19-4ea8-a250-7d3c55b2b946",
    "name": "Build Copilot Question",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -610,7 +610,7 @@
      },
      "conditions": [
       {
-       "id": "e7fa513c-6b00-44ce-97aa-8215c8c39e21",
+       "id": "6e427ff7-ce58-4195-bc3c-eb39f4e0fb72",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -624,7 +624,7 @@
     },
     "options": {}
    },
-   "id": "3bbf0020-dc3d-479a-872a-e57d3065d793",
+   "id": "7b2da07a-5afa-4321-b60a-5c0ea491205d",
    "name": "Question OK?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -646,7 +646,7 @@
      "timeout": 120000
     }
    },
-   "id": "e1dc4acc-b5e3-4122-932c-2d9d631c5436",
+   "id": "25f7858e-b949-4bc1-b641-f1ef3f3c1646",
    "name": "AI Copilot",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -668,7 +668,7 @@
    "parameters": {
     "jsCode": "let a = {}; try { a = JSON.parse(($json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('')); } catch (e) { a = {}; }\nif (!a.answer) return [{ json: { ok: false, error: 'The copilot could not answer right now. Please try again.' } }];\nreturn [{ json: { ok: true, question: $('Build Copilot Question').first().json.q, answer: String(a.answer).slice(0, 1500), assets: (a.assets || []).slice(0, 7) } }];"
    },
-   "id": "f3d654c5-3961-419e-80be-6a432470ab80",
+   "id": "e7c91944-adb6-4d18-bc5c-8f2519a1b1c5",
    "name": "Copilot Answer",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -692,7 +692,7 @@
      }
     }
    },
-   "id": "ce322870-8fbd-469d-8123-0e67204953ee",
+   "id": "35ebf847-8817-44b7-9cd5-aa88ac5157c7",
    "name": "Send Answer",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -705,7 +705,7 @@
    "parameters": {
     "jsCode": "return [{ json: { ok: false, error: $json.error } }];"
    },
-   "id": "41073a00-3500-4bd0-a4f5-a83dc22f129d",
+   "id": "473c7734-3621-4943-acd4-a3c4ec17b10c",
    "name": "Question Problem",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -729,7 +729,7 @@
      }
     }
    },
-   "id": "b5b61af0-37f5-419e-b6b4-171448d3913c",
+   "id": "8396670b-c875-4185-9aa8-5202d8e7f20c",
    "name": "Send Question Problem",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
