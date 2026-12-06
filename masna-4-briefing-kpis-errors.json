@@ -1,0 +1,667 @@
+{
+ "name": "Masna' 4 · Shift Briefing, KPIs & Errors",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "days",
+       "triggerAtHour": 5,
+       "triggerAtMinute": 45
+      }
+     ]
+    }
+   },
+   "id": "4de48499-657c-406c-833e-158147faaaa8",
+   "name": "Every Morning 05:45",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.3,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Assets",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "25db39e7-735d-4112-8f57-9fc54f496676",
+   "name": "Brief Assets",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "WorkOrders",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "4fc7cd09-623d-4cfc-b4fe-29c3d37df134",
+   "name": "Brief Work Orders",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "b6460f3f-2c80-4051-b1cf-40cd5dfa1fc6",
+   "name": "Brief Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Brief Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// Before the first shift: every machine's health, what is at risk, and today's open jobs.\nconst A = $('Brief Assets').all().map(i => i.json).filter(a => a.asset_id && a.asset_id !== 'DP-1');\nconst W = $('Brief Work Orders').all().map(i => i.json).filter(w => w.wo_id && ['open', 'in_progress'].includes(w.status) && w.source !== 'website');\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst c = { ok: '#2A9D8F', warning: '#F26B1D', critical: '#D62828' };\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:680px\"><h2>🏭 Shift briefing · ${esc(S.plant_name)}</h2><table style=\"border-collapse:collapse;width:100%\">` +\n  A.sort((x, y) => Number(x.health) - Number(y.health)).map(a => `<tr><td style=\"padding:6px;border-bottom:1px solid #eee\"><b>${esc(a.name)}</b><br><small>${esc(a.asset_id)} · ${esc(a.status)}</small></td><td style=\"padding:6px;border-bottom:1px solid #eee;color:${c[a.risk] || '#555'}\"><b>${esc(a.health)}/100</b> · zone ${esc(a.zone)}</td><td style=\"padding:6px;border-bottom:1px solid #eee\">${esc(a.vib)} mm/s · ${esc(a.temp)} °C${a.rul_days !== '' ? '<br><small>~' + esc(a.rul_days) + ' days to zone D</small>' : ''}</td></tr>`).join('') +\n  `</table><h3>Open work orders (${W.length})</h3>` + (W.map(w => `<p><b>${esc(w.priority)}</b> ${esc(w.asset)} · ${esc(w.failure_mode)} · ${esc(w.assigned_to)} · due ${esc(w.due)}</p>`).join('') || '<p>None.</p>') + '</div>';\nconst risky = A.filter(a => a.risk !== 'ok');\nreturn [{ json: { html, to: S.planner_email, chat: S.telegram_chat_id || '', tg: `🏭 <b>Shift briefing</b>\\n${risky.length ? risky.map(a => (a.risk === 'critical' ? '🔴 ' : '🟠 ') + esc(a.name) + ' ' + a.health + '/100').join('\\n') : '🟢 All machines healthy'}\\n🛠️ ${W.length} open work orders` } }];"
+   },
+   "id": "98ea8f37-9368-4e85-b817-959c849f3b67",
+   "name": "Shift Briefing",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $json.to }}",
+    "subject": "🏭 Shift briefing",
+    "emailType": "html",
+    "message": "={{ $json.html }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "df8593f2-63f6-4259-bc66-999f303a6bd0",
+   "name": "Email Briefing",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    1100,
+    0
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "bce162b9-a8c2-4f9d-bad5-6be96939d515",
+       "leftValue": "={{ !!$('Shift Briefing').first().json.chat }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "5f303183-4330-4df2-9b9c-e26c97ca0030",
+   "name": "Telegram Set?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1320,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('Shift Briefing').first().json.chat }}",
+    "text": "={{ $('Shift Briefing').first().json.tg }}",
+    "additionalFields": {
+     "appendAttribution": false,
+     "parse_mode": "HTML"
+    }
+   },
+   "id": "e35492a6-9970-423b-9ae4-03817e3178b1",
+   "name": "Briefing on Telegram",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    1540,
+    0
+   ],
+   "credentials": {
+    "telegramApi": {
+     "name": "Telegram account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "weeks",
+       "triggerAtDay": [
+        0
+       ],
+       "triggerAtHour": 8,
+       "triggerAtMinute": 30
+      }
+     ]
+    }
+   },
+   "id": "47979e75-81f2-464b-8979-64ea1a1a340d",
+   "name": "Sunday 08:30",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.3,
+   "position": [
+    0,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "WorkOrders",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "f8619915-02c3-486f-9ee5-d764f08cc957",
+   "name": "KPI Work Orders",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    300
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Assets",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "18c46b28-514e-44ef-818d-a431c108908b",
+   "name": "KPI Assets",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    300
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "78b8c66d-f278-4ec2-9e1b-b6617f218408",
+   "name": "KPI Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    300
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('KPI Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// Maintenance KPIs for the week: planned share, MTTR, availability, and downtime cost avoided by catching faults early.\nconst from = $now.setZone('Africa/Cairo').minus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst W = $('KPI Work Orders').all().map(i => i.json).filter(w => w.wo_id && w.source !== 'website' && String(w.created_at) >= from);\nconst done = W.filter(w => w.status === 'done');\nconst mttr = done.length ? done.reduce((s, w) => s + num(w.downtime_min), 0) / done.length / 60 : 0;\nconst A = $('KPI Assets').all().map(i => i.json).filter(a => a.asset_id && a.asset_id !== 'DP-1');\nconst down = done.reduce((s, w) => s + num(w.downtime_min), 0) / 60, hours = A.reduce((s, a) => s + (a.duty === '24/7' ? 168 : 96), 0);\nconst avail = hours ? (1 - down / hours) * 100 : 100;\nconst avoided = W.reduce((s, w) => s + num(w.cost_avoided), 0);\nconst modes = W.reduce((m, w) => (m[w.failure_mode] = (m[w.failure_mode] || 0) + 1, m), {});\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:640px\"><h2>📈 Weekly maintenance KPIs · ${S.plant_name}</h2>\n<p><b>${W.length}</b> predictive work orders · <b>${done.length}</b> closed · MTTR <b>${mttr.toFixed(1)} h</b> · availability <b>${avail.toFixed(1)}%</b></p>\n<p>Downtime cost avoided by repairing before breakdown: <b>${avoided.toLocaleString('en')} EGP</b></p>\n<p>Failure modes: ${Object.entries(modes).map(([k, v]) => k + ' (' + v + ')').join(', ') || 'none'}</p></div>`;\nreturn [{ json: { html, to: S.planner_email } }];"
+   },
+   "id": "659e58f3-dea0-4c75-a2cb-174c4451ba3b",
+   "name": "Weekly KPIs",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $json.to }}",
+    "subject": "📈 Weekly maintenance KPIs",
+    "emailType": "html",
+    "message": "={{ $json.html }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "463db8d1-fe47-4ac7-bc0d-cf3a47485d6e",
+   "name": "Email KPIs",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    1100,
+    300
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {},
+   "id": "060c8bfd-f098-4bb4-8895-43c5020f38ff",
+   "name": "When Any Masna' Workflow Fails",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const e = $json.execution || {}, wf = $json.workflow || {};\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), workflow: wf.name || '', node: e.lastNodeExecuted || '', message: String(e.error?.message || 'Unknown error').slice(0, 500) } }];"
+   },
+   "id": "083f7b70-6476-49ed-8096-606945cb64bb",
+   "name": "Error Row",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Errors",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "e0055061-9376-46ce-b13d-88e058ffe2ef",
+   "name": "Log Error",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    560
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "49cc7da7-be94-42d8-9eac-519c6a56c860",
+   "name": "Alert Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    560
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $('Alert Settings').all().map(i => i.json).find(r => r.key === 'planner_email')?.value }}",
+    "subject": "={{ '⚠️ Masna' error in ' + $('Error Row').first().json.workflow }}",
+    "emailType": "html",
+    "message": "={{ '<p><b>Node:</b> ' + $('Error Row').first().json.node + '</p><p>' + $('Error Row').first().json.message.replace(/</g,'&lt;') + '</p>' }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "d692d3b5-9a56-4c9e-be2c-bf11383a8935",
+   "name": "Email Error",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    880,
+    560
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Every Morning 05:45": {
+   "main": [
+    [
+     {
+      "node": "Brief Assets",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Brief Assets": {
+   "main": [
+    [
+     {
+      "node": "Brief Work Orders",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Brief Work Orders": {
+   "main": [
+    [
+     {
+      "node": "Brief Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Brief Settings": {
+   "main": [
+    [
+     {
+      "node": "Shift Briefing",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Shift Briefing": {
+   "main": [
+    [
+     {
+      "node": "Email Briefing",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email Briefing": {
+   "main": [
+    [
+     {
+      "node": "Telegram Set?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Telegram Set?": {
+   "main": [
+    [
+     {
+      "node": "Briefing on Telegram",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Sunday 08:30": {
+   "main": [
+    [
+     {
+      "node": "KPI Work Orders",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "KPI Work Orders": {
+   "main": [
+    [
+     {
+      "node": "KPI Assets",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "KPI Assets": {
+   "main": [
+    [
+     {
+      "node": "KPI Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "KPI Settings": {
+   "main": [
+    [
+     {
+      "node": "Weekly KPIs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Weekly KPIs": {
+   "main": [
+    [
+     {
+      "node": "Email KPIs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "When Any Masna' Workflow Fails": {
+   "main": [
+    [
+     {
+      "node": "Error Row",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Error Row": {
+   "main": [
+    [
+     {
+      "node": "Log Error",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log Error": {
+   "main": [
+    [
+     {
+      "node": "Alert Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Alert Settings": {
+   "main": [
+    [
+     {
+      "node": "Email Error",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {}
+}

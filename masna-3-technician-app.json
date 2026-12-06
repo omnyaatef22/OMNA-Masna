@@ -1,0 +1,995 @@
+{
+ "name": "Masna' 3 · Technician App",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "masna-tech",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "40015967-14cf-45ac-ad38-fbcfdc722ab0",
+   "name": "Tech Page",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "1d1b3c93-6e6f-420c-9ec3-a1de0562e8a8"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Technicians",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "495d2729-487d-436e-9038-b5c878c8b8c5",
+   "name": "Read Technicians",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "WorkOrders",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "fb9ad10c-fd38-4aba-9537-d20116043192",
+   "name": "Read Work Orders",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Assets",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "f95b38cd-c8e4-494d-9726-9ab8bec9b689",
+   "name": "Read Assets",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "b0ecb45e-1828-436a-8f6e-99ab23405ef8",
+   "name": "Read Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    880,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst shell = (title, body) => `<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>${title}</title>\n<style>body{margin:0;font-family:Arial,sans-serif;background:#E9ECEF;color:#0E1A24}header{background:#0E1A24;color:#fff;padding:16px 18px}header small{color:#7FD3D9;letter-spacing:.14em;font-size:11px}header h1{margin:4px 0 0;font-size:22px}\nmain{padding:14px;max-width:640px;margin:0 auto}.wo{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;border-left:6px solid #0E7C86}.P1{border-color:#D62828}.P2{border-color:#F26B1D}\n.wo h2{margin:0 0 4px;font-size:18px}.m{color:#5A6772;font-size:13px}ol{padding-left:20px;font-size:14px}li{margin:5px 0}.pill{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#E3F3F4;color:#0E7C86}\ndetails{margin-top:10px;background:#F4F6F7;border-radius:8px;padding:10px}summary{font-weight:700;cursor:pointer}label{display:block;font-size:13px;margin:8px 0 4px}input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #C9D1D6;border-radius:8px;font:15px Arial}\nbutton{width:100%;margin-top:10px;padding:13px;border:0;border-radius:8px;background:#0E7C86;color:#fff;font:700 16px Arial}.go{background:#F26B1D}.msg{background:#E3F3F4;padding:12px;border-radius:8px;margin-bottom:12px}.empty{text-align:center;color:#5A6772;padding:40px 10px}</style></head>\n<body><header><small>مصنع · MASNA' MAINTENANCE</small><h1>${title}</h1></header><main>${body}</main></body></html>`;\n\n// The technician's phone page: their open work orders, steps, parts, and Start / Complete forms.\nconst q = $('Tech Page').first().json.query || {};\nconst t = $('Read Technicians').all().map(i => i.json).find(x => x.tech_id === q.t && x.token && x.token === q.k);\nif (!t) return [{ json: { html: shell('Link not valid', '<p class=\"empty\">This link is not valid. Ask the planner for your work-order link.</p>') } }];\nconst assets = Object.fromEntries($('Read Assets').all().map(i => [i.json.asset_id, i.json]));\nconst mine = $('Read Work Orders').all().map(i => i.json).filter(w => w.wo_id && w.assigned_to === t.tech_id && ['open', 'in_progress'].includes(w.status)).sort((a, b) => a.priority < b.priority ? -1 : 1);\nconst base = String(S.n8n_base || '').replace(/\\/?$/, '/');\nconst hidden = w => `<input type=\"hidden\" name=\"t\" value=\"${esc(t.tech_id)}\"><input type=\"hidden\" name=\"k\" value=\"${esc(q.k)}\"><input type=\"hidden\" name=\"w\" value=\"${esc(w.wo_id)}\">`;\nconst card = w => { const a = assets[w.asset_id] || {}; return `<div class=\"wo ${esc(w.priority)}\"><span class=\"pill\">${esc(w.priority)} · ${esc(w.status.replace('_', ' '))}</span><h2>${esc(w.asset)} · ${esc(w.asset_id)}</h2>\n<div class=\"m\">${esc(w.failure_mode)} (AI ${esc(w.confidence)}%) · due ${esc(w.due)} · ~${esc(w.est_hours)} h<br>Now: ${esc(a.vib)} mm/s zone ${esc(a.zone)} · ${esc(a.temp)} °C · health ${esc(a.health)}/100</div>\n<p style=\"font-size:14px\">${esc(w.explanation)}</p><ol>${String(w.steps).split(' | ').map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class=\"m\"><b>Parts:</b> ${esc(w.parts || 'none')} · ⚠️ ${esc(w.safety)}</div>\n${w.status === 'open' ? `<form method=\"post\" action=\"${base}webhook/masna-wo\">${hidden(w)}<input type=\"hidden\" name=\"action\" value=\"start\"><button class=\"go\">▶ Start job</button></form>` : ''}\n<details ${w.status === 'in_progress' ? 'open' : ''}><summary>✅ Complete</summary><form method=\"post\" action=\"${base}webhook/masna-wo\">${hidden(w)}<input type=\"hidden\" name=\"action\" value=\"complete\">\n<label>What did you find?</label><select name=\"root\"><option>Confirmed: ${esc(w.failure_mode)}</option><option>Different cause (write below)</option><option>Nothing found</option></select>\n<label>Parts used (as planned unless you change it)</label><input name=\"parts\" value=\"${esc(w.parts)}\"><label>Downtime (minutes)</label><input name=\"downtime\" type=\"number\" min=\"0\" max=\"2880\" value=\"${Math.round(Number(w.est_hours) * 60) || 60}\">\n<label>Notes</label><textarea name=\"notes\" rows=\"2\"></textarea><button>Close work order</button></form></details></div>`; };\nconst msg = q.m ? `<div class=\"msg\">${esc(String(q.m).slice(0, 200))}</div>` : '';\nreturn [{ json: { html: shell(esc(t.name) + ' · ' + mine.length + ' job' + (mine.length === 1 ? '' : 's'), msg + (mine.map(card).join('') || '<p class=\"empty\">No open work orders. 🎉</p>')) } }];"
+   },
+   "id": "3cf13ddb-9590-4104-b769-32cd388541ba",
+   "name": "Build Tech Page",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       },
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "0ac35cd3-f76b-4382-884e-81b847d38ac8",
+   "name": "Show Tech Page",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1320,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "masna-wo",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "901c487e-394c-4cfe-92aa-113c3358ccda",
+   "name": "Work Order Update",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    320
+   ],
+   "webhookId": "4908dfdf-4c76-48b7-8fef-1634ca81ce25"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Technicians",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "00bb1f90-0816-4cbe-ad47-78aae8675958",
+   "name": "Find Technician",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    320
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "WorkOrders",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "7ccc641c-3369-414c-85b8-32be51216e96",
+   "name": "Find Work Order",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    320
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Parts",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "789a5b52-c860-401d-86f4-0246e176d21c",
+   "name": "Find Parts",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    320
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "24d9baea-4f60-4eaf-b535-ce8b23f70458",
+   "name": "Update Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    880,
+    320
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Update Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// Checks the technician's token and that the job is theirs, then prepares the status, the stock changes and the machine reset.\nconst b = $('Work Order Update').first().json.body || {};\nconst t = $('Find Technician').all().map(i => i.json).find(x => x.tech_id === b.t && x.token && x.token === b.k);\nconst w = $('Find Work Order').all().map(i => i.json).find(x => x.wo_id === b.w);\nconst base = String(S.n8n_base || '').replace(/\\/?$/, '/'), back = m => `${base}webhook/masna-tech?t=${encodeURIComponent(b.t || '')}&k=${encodeURIComponent(b.k || '')}&m=${encodeURIComponent(m)}`;\nif (!t || !w || w.assigned_to !== t.tech_id || !['open', 'in_progress'].includes(w.status)) return [{ json: { ok: false, url: back('That work order could not be updated.') } }];\nconst now = $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm');\nif (b.action === 'start') return [{ json: { ok: true, kind: 'start', wo: { wo_id: w.wo_id, status: 'in_progress', started_at: now }, url: back(`▶ ${w.wo_id} started at ${now}. Stay safe: lock out first.`) } }];\nconst used = String(b.parts || '').split(',').map(s => s.trim()).filter(Boolean).map(s => { const m = s.match(/^([A-Z0-9-]+)\\s*x?\\s*(\\d+)?$/i); return m ? { part_no: m[1].toUpperCase(), qty: Number(m[2] || 1) } : null; }).filter(Boolean);\nconst stock = Object.fromEntries($('Find Parts').all().map(i => [i.json.part_no, i.json]));\nconst partRows = used.filter(u => stock[u.part_no]).map(u => ({ part_no: u.part_no, stock: Math.max(0, num(stock[u.part_no].stock) - u.qty) }));\nconst low = partRows.filter(p => p.stock <= num(stock[p.part_no].min_stock)).map(p => ({ ...stock[p.part_no], stock: p.stock }));\nreturn [{ json: { ok: true, kind: 'complete', wo: { wo_id: w.wo_id, status: 'done', completed_at: now, started_at: w.started_at || now, root_cause: String(b.root || '').slice(0, 120), notes: (String(w.notes || '') + ' · ' + String(b.notes || '')).slice(0, 600),\n  parts_used: used.map(u => u.part_no + ' x' + u.qty).join(', '), downtime_min: Math.max(0, Math.min(2880, Math.round(num(b.downtime, 60)))) },\n  asset: { asset_id: w.asset_id, fault: 'none', wear: 0.02, wear_rate: 0.0004, status: 'running', open_wo: '', last_maintenance: now.slice(0, 10), vib_hist: '', temp_hist: '' },\n  partRows, low, to: S.planner_email, url: back(`✅ ${w.wo_id} closed. ${w.asset} is back in service and will be watched for the next hours.`) } }];"
+   },
+   "id": "575e0f23-c42d-4046-9c24-9a25aba99202",
+   "name": "Check Update",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    320
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "9fd78ffb-6ef3-48d6-baa7-61c240ae677d",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "f648cd81-73a4-4a14-8d9a-f4bb19732c37",
+   "name": "Allowed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1320,
+    320
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: $('Check Update').first().json.wo }];"
+   },
+   "id": "016f9455-f80c-4ae3-8166-b31579d91fa5",
+   "name": "Work Order Row",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "appendOrUpdate",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "WorkOrders",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [
+      "wo_id"
+     ],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   },
+   "id": "a5006446-abba-40a4-a55a-ba225405146b",
+   "name": "Update Work Order",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1760,
+    260
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "f7be589e-19c3-4e75-adda-2e95f2f181ef",
+       "leftValue": "={{ $('Check Update').first().json.kind === 'complete' }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "16e0e5bb-8ba4-4c7c-9f7b-2d13123af329",
+   "name": "Completed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1980,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// The machine was repaired: wear and fault are reset, and its trend starts fresh.\nreturn [{ json: $('Check Update').first().json.asset }];"
+   },
+   "id": "f78884b7-3d75-4be7-9a0c-5cd22ff792f4",
+   "name": "Asset Reset",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "appendOrUpdate",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Assets",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [
+      "asset_id"
+     ],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   },
+   "id": "2b5b87f1-bf4e-4b24-b335-e351325b917c",
+   "name": "Reset Asset",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    2420,
+    200
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const p = $('Check Update').first().json.partRows;\nreturn p.length ? p.map(r => ({ json: r })) : [{ json: { part_no: '__none__' } }];"
+   },
+   "id": "7f483b10-931b-4f65-a703-1da8764377fd",
+   "name": "Stock Changes",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "458debe9-187f-4384-a46a-2f40b299df56",
+       "leftValue": "={{ $json.part_no !== '__none__' }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "2fb31e2e-3454-4ea6-9f87-65e52c84dc4c",
+   "name": "Parts Used?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    2860,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "appendOrUpdate",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Parts",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [
+      "part_no"
+     ],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   },
+   "id": "7428f113-56cf-4c9e-9523-2737e1650d10",
+   "name": "Update Stock",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    3080,
+    140
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "b6198c6e-c538-4cfa-aece-0ec849c91f0d",
+       "leftValue": "={{ $('Check Update').first().json.low.length > 0 }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "38be3b85-44ce-4325-b939-f785386d9dbd",
+   "name": "Low Stock?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    3300,
+    140
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $('Check Update').first().json.to }}",
+    "subject": "📦 Spare parts to reorder",
+    "emailType": "html",
+    "message": "={{ '<div style=\"font-family:Arial,sans-serif\"><h3>📦 Reorder</h3>' + $('Check Update').first().json.low.map(p => '<p><b>' + p.part_no + '</b> ' + p.name + ': ' + p.stock + ' left (minimum ' + p.min_stock + '), lead time ' + p.lead_days + ' days</p>').join('') + '</div>' }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "df4854f0-56a0-42d8-a059-7277dbc0cfad",
+   "name": "Email Reorder",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    3520,
+    80
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: { url: $('Check Update').first().json.url } }];"
+   },
+   "id": "7b5f54df-cc35-487b-974b-df0dc55f346d",
+   "name": "Back To Jobs",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3740,
+    260
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "respondWith": "redirect",
+    "redirectURL": "={{ $json.url }}",
+    "options": {}
+   },
+   "id": "e50fbf7c-1bbb-4d32-a71a-d22776bf1d82",
+   "name": "Return To Jobs",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    3960,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "redirect",
+    "redirectURL": "={{ $json.url }}",
+    "options": {}
+   },
+   "id": "f1fc0e75-a257-4c31-a4b5-0425a735457a",
+   "name": "Return With Problem",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1540,
+    420
+   ]
+  }
+ ],
+ "connections": {
+  "Tech Page": {
+   "main": [
+    [
+     {
+      "node": "Read Technicians",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Technicians": {
+   "main": [
+    [
+     {
+      "node": "Read Work Orders",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Work Orders": {
+   "main": [
+    [
+     {
+      "node": "Read Assets",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Assets": {
+   "main": [
+    [
+     {
+      "node": "Read Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Settings": {
+   "main": [
+    [
+     {
+      "node": "Build Tech Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Tech Page": {
+   "main": [
+    [
+     {
+      "node": "Show Tech Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Work Order Update": {
+   "main": [
+    [
+     {
+      "node": "Find Technician",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Find Technician": {
+   "main": [
+    [
+     {
+      "node": "Find Work Order",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Find Work Order": {
+   "main": [
+    [
+     {
+      "node": "Find Parts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Find Parts": {
+   "main": [
+    [
+     {
+      "node": "Update Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Update Settings": {
+   "main": [
+    [
+     {
+      "node": "Check Update",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check Update": {
+   "main": [
+    [
+     {
+      "node": "Allowed?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Allowed?": {
+   "main": [
+    [
+     {
+      "node": "Work Order Row",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Return With Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Work Order Row": {
+   "main": [
+    [
+     {
+      "node": "Update Work Order",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Update Work Order": {
+   "main": [
+    [
+     {
+      "node": "Completed?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Completed?": {
+   "main": [
+    [
+     {
+      "node": "Asset Reset",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Back To Jobs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Asset Reset": {
+   "main": [
+    [
+     {
+      "node": "Reset Asset",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Reset Asset": {
+   "main": [
+    [
+     {
+      "node": "Stock Changes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Stock Changes": {
+   "main": [
+    [
+     {
+      "node": "Parts Used?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Parts Used?": {
+   "main": [
+    [
+     {
+      "node": "Update Stock",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Back To Jobs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Update Stock": {
+   "main": [
+    [
+     {
+      "node": "Low Stock?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Low Stock?": {
+   "main": [
+    [
+     {
+      "node": "Email Reorder",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Back To Jobs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email Reorder": {
+   "main": [
+    [
+     {
+      "node": "Back To Jobs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Back To Jobs": {
+   "main": [
+    [
+     {
+      "node": "Return To Jobs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {}
+}
