@@ -17,7 +17,7 @@
      ]
     }
    },
-   "id": "dd7bce31-a92d-44f6-99bd-1f33af44d639",
+   "id": "aed3f441-7449-4959-8db9-52ca2f2750b3",
    "name": "Engine Input",
    "type": "n8n-nodes-base.executeWorkflowTrigger",
    "typeVersion": 1.1,
@@ -40,7 +40,7 @@
     },
     "options": {}
    },
-   "id": "36ecdfd6-5e89-450b-8217-dc659e8c7233",
+   "id": "e2ccf220-2d98-4301-a1cb-d93638a52175",
    "name": "Read Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -73,7 +73,7 @@
     },
     "options": {}
    },
-   "id": "f076ef98-30e8-4b53-aa68-346c52dd8af0",
+   "id": "e08b568d-39b1-41db-887b-69ccc3f6a72d",
    "name": "Read Parts",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -106,7 +106,7 @@
     },
     "options": {}
    },
-   "id": "2b5396c0-d472-4706-803a-f1a0b2384cf5",
+   "id": "6861e95f-9389-4605-b321-1fb160295313",
    "name": "Read Technicians",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -139,7 +139,7 @@
     },
     "options": {}
    },
-   "id": "e0dd1308-fd50-4058-83b9-c6b76b0013cb",
+   "id": "784c066d-e7cf-4b46-8233-5191036af14b",
    "name": "Read Work Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -172,7 +172,7 @@
     },
     "options": {}
    },
-   "id": "41afac89-9b33-4f68-a6bd-3122dd8c428f",
+   "id": "69888ea2-8ea4-4cbb-af4f-c7f0dd41042a",
    "name": "Read Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -193,9 +193,9 @@
   },
   {
    "parameters": {
-    "jsCode": "const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// The AI gets the measurements and the trend only. It is never told which fault the simulator is running.\nconst i = $('Engine Input').first().json;\nconst a = $('Read Assets').all().map(x => x.json).find(x => x.asset_id === i.asset_id);\nif (!a) return [{ json: { ok: false, error: 'Unknown asset.' } }];\nconst open = $('Read Work Orders').all().map(x => x.json).find(x => x.asset_id === a.asset_id && ['open', 'in_progress'].includes(x.status));\nif (open) return [{ json: { ok: false, existing: true, error: 'A work order is already open for this machine.', wo_id: open.wo_id } }];\nconst parts = $('Read Parts').all().map(x => x.json).filter(p => p.part_no && (p.fits === 'all' || String(p.fits).split(',').map(s => s.trim()).includes(a.asset_id)));\nconst vh = String(a.vib_hist || '').split(',').slice(-12).join(', '), th = String(a.temp_hist || '').split(',').slice(-12).join(', ');\n// Rule-based signature screening (classic vibration analysis), handed to the AI as evidence.\nconst bv = num(a.base_vib, 1), x1 = num(a.band_1x) / (bv * 0.55), x2 = num(a.band_2x) / (bv * 0.2), hf = num(a.band_hf) / (bv * 0.15);\nconst dT = num(a.temp) - num(a.base_temp), dI = num(a.base_current) ? (num(a.current) / num(a.base_current) - 1) * 100 : 0, pump = /pump/i.test(a.type + ' ' + a.name);\nconst rules = [\n  ['bearing defect', hf > 3 && dT > 4 ? 3 : hf > 3 && dI > -5 ? 2 : 0, `HF band ${hf.toFixed(1)}x normal with temperature ${dT >= 0 ? '+' : ''}${dT.toFixed(1)} °C`],\n  ['cavitation', pump && hf > 3 && dI < -5 && dT < 3 ? 3 : pump && hf > 3 && dI < -3 ? 1 : 0, `pump with HF ${hf.toFixed(1)}x normal, current ${dI.toFixed(0)}% and only ${dT.toFixed(1)} °C of heating`],\n  ['misalignment', x2 > 3 && x2 > x1 ? 3 : x2 > 2 ? 1 : 0, `2x band ${x2.toFixed(1)}x normal vs 1x ${x1.toFixed(1)}x`],\n  ['imbalance', x1 > 2.5 && x1 > x2 ? 3 : x1 > 1.8 ? 1 : 0, `1x band ${x1.toFixed(1)}x normal`],\n  ['overheating / cooling', dT > 10 && dI > 5 ? 3 : dT > 8 ? 1 : 0, `temperature +${dT.toFixed(1)} °C with current ${dI.toFixed(0)}%`],\n].filter(r => r[1] > 0).sort((p, q) => q[1] - p[1]);\nconst screening = rules.length ? rules.map(r => `${r[0]} (${r[1] === 3 ? 'strong' : r[1] === 2 ? 'medium' : 'weak'} match: ${r[2]})`).join('; ') : 'no clear match';\nconst prompt = `You are a reliability engineer at a packaging plant in Egypt. Diagnose this machine from its condition data.\nMachine: ${a.asset_id} ${a.name} (${a.type}), ${a.power_kw} kW, ${a.rpm} rpm, criticality ${a.criticality}, runs ${a.duty}.\nHealthy baseline: vibration ${a.base_vib} mm/s RMS, temperature ${a.base_temp} °C, current ${a.base_current} A (rated ${a.rated_current} A).\nChange from baseline: vibration ${(a.vib / a.base_vib).toFixed(1)}x, temperature ${(num(a.temp) - num(a.base_temp) >= 0 ? '+' : '') + (num(a.temp) - num(a.base_temp)).toFixed(1)} °C, current ${(num(a.current) / num(a.base_current) * 100 - 100).toFixed(0)}%.\nNow: vibration ${a.vib} mm/s (ISO 10816-3 zone ${a.zone}), spectrum bands 1x running speed ${a.band_1x}, 2x running speed ${a.band_2x}, high-frequency/bearing band ${a.band_hf} mm/s; temperature ${a.temp} °C; current ${a.current} A. Trend ${a.trend}; estimated ${a.rul_days === '' ? 'no clear' : a.rul_days + ' days'} to zone D.\nLast 12 running hours, vibration: ${vh}. Temperature: ${th}.\nRule-based signature screening ranks: ${screening}. Follow the strongest match unless the data clearly contradicts it, and say why.\nWhy the system flagged it: ${i.trigger}\nSpare parts in stock that fit this machine: ${parts.map(p => `${p.part_no} (${p.name}, ${p.stock} in stock)`).join('; ')}.\nRead the signature carefully: high 1x suggests imbalance; high 2x misalignment or looseness; high HF together with rising temperature suggests a bearing defect; on a pump, high HF with current BELOW baseline and little heating suggests cavitation (the pump is starved of liquid: check suction, strainer, NPSH); heat with current rise and modest vibration suggests cooling or overload problems. Compare every value with its baseline before deciding.\nReturn only JSON: {\"failure_mode\":\"bearing defect|misalignment|imbalance|looseness|overheating / cooling|cavitation|lubrication|electrical|other\",\"confidence\":0-100,\"explanation\":\"2-3 sentences citing the numbers\",\"priority\":\"P1|P2|P3\",\"steps\":[\"5-7 short work steps, starting with lockout-tagout\"],\"parts\":[{\"part_no\":\"only from the list\",\"qty\":1}],\"est_hours\":2,\"safety\":\"one sentence\",\"check_after\":\"what reading proves the fix worked\"}`;\nreturn [{ json: { ok: true, a, parts, screening, body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } } } }];"
+    "jsCode": "const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// The AI gets the measurements and the trend only. It is never told which fault the simulator is running.\nconst i = $('Engine Input').first().json;\nconst a = $('Read Assets').all().map(x => x.json).find(x => x.asset_id === i.asset_id);\nif (!a) return [{ json: { ok: false, error: 'Unknown asset.' } }];\nconst open = $('Read Work Orders').all().map(x => x.json).find(x => x.asset_id === a.asset_id && ['open', 'in_progress'].includes(x.status));\nif (open) return [{ json: { ok: false, existing: true, error: 'A work order is already open for this machine.', wo_id: open.wo_id } }];\nconst parts = $('Read Parts').all().map(x => x.json).filter(p => p.part_no && (p.fits === 'all' || String(p.fits).split(',').map(s => s.trim()).includes(a.asset_id)));\nconst vh = String(a.vib_hist || '').split(',').filter(x => Number(x) > 0.05).slice(-12).join(', '), th = String(a.temp_hist || '').split(',').filter(x => Number(x) > 0.05).slice(-12).join(', ');\n// Rule-based signature screening (classic vibration analysis), handed to the AI as evidence.\nconst bv = num(a.base_vib, 1), x1 = num(a.band_1x) / (bv * 0.55), x2 = num(a.band_2x) / (bv * 0.2), hf = num(a.band_hf) / (bv * 0.15);\nconst dT = num(a.temp) - num(a.base_temp), dI = num(a.base_current) ? (num(a.current) / num(a.base_current) - 1) * 100 : 0, pump = /pump/i.test(a.type + ' ' + a.name);\nconst rules = [\n  ['bearing defect', hf > 3 && dT > 4 ? 3 : hf > 3 && dI > -5 ? 2 : 0, `HF band ${hf.toFixed(1)}x normal with temperature ${dT >= 0 ? '+' : ''}${dT.toFixed(1)} °C`],\n  ['cavitation', pump && hf > 3 && dI < -5 && dT < 3 ? 3 : pump && hf > 3 && dI < -3 ? 1 : 0, `pump with HF ${hf.toFixed(1)}x normal, current ${dI.toFixed(0)}% and only ${dT.toFixed(1)} °C of heating`],\n  ['misalignment', x2 > 3 && x2 > x1 ? 3 : x2 > 2 ? 1 : 0, `2x band ${x2.toFixed(1)}x normal vs 1x ${x1.toFixed(1)}x`],\n  ['imbalance', x1 > 2.5 && x1 > x2 ? 3 : x1 > 1.8 ? 1 : 0, `1x band ${x1.toFixed(1)}x normal`],\n  ['overheating / cooling', dT > 10 && dI > 5 ? 3 : dT > 8 ? 1 : 0, `temperature +${dT.toFixed(1)} °C with current ${dI.toFixed(0)}%`],\n].filter(r => r[1] > 0).sort((p, q) => q[1] - p[1]);\nconst screening = rules.length ? rules.map(r => `${r[0]} (${r[1] === 3 ? 'strong' : r[1] === 2 ? 'medium' : 'weak'} match: ${r[2]})`).join('; ') : 'no clear match';\nconst prompt = `You are a reliability engineer at a packaging plant in Egypt. Diagnose this machine from its condition data.\nMachine: ${a.asset_id} ${a.name} (${a.type}), ${a.power_kw} kW, ${a.rpm} rpm, criticality ${a.criticality}, runs ${a.duty}.\nHealthy baseline: vibration ${a.base_vib} mm/s RMS, temperature ${a.base_temp} °C, current ${a.base_current} A (rated ${a.rated_current} A).\nChange from baseline: vibration ${(a.vib / a.base_vib).toFixed(1)}x, temperature ${(num(a.temp) - num(a.base_temp) >= 0 ? '+' : '') + (num(a.temp) - num(a.base_temp)).toFixed(1)} °C, current ${(num(a.current) / num(a.base_current) * 100 - 100).toFixed(0)}%.\nNow: vibration ${a.vib} mm/s (ISO 10816-3 zone ${a.zone}), spectrum bands 1x running speed ${a.band_1x}, 2x running speed ${a.band_2x}, high-frequency/bearing band ${a.band_hf} mm/s; temperature ${a.temp} °C; current ${a.current} A. Trend ${a.trend}; estimated ${a.rul_days === '' ? 'no clear' : a.rul_days + ' days'} to zone D.\nLast 12 running hours, vibration: ${vh}. Temperature: ${th}.\nRule-based signature screening ranks: ${screening}. Follow the strongest match unless the data clearly contradicts it, and say why.\nWhy the system flagged it: ${i.trigger}\nSpare parts in stock that fit this machine: ${parts.map(p => `${p.part_no} (${p.name}, ${p.stock} in stock)`).join('; ')}.\nRead the signature carefully: high 1x suggests imbalance; high 2x misalignment or looseness; high HF together with rising temperature suggests a bearing defect; on a pump, high HF with current BELOW baseline and little heating suggests cavitation (the pump is starved of liquid: check suction, strainer, NPSH); heat with current rise and modest vibration suggests cooling or overload problems. Compare every value with its baseline before deciding.\nReturn only JSON: {\"failure_mode\":\"bearing defect|misalignment|imbalance|looseness|overheating / cooling|cavitation|lubrication|electrical|other\",\"confidence\":0-100,\"explanation\":\"2-3 sentences citing the numbers\",\"priority\":\"P1|P2|P3\",\"steps\":[\"5-7 short work steps, starting with lockout-tagout\"],\"parts\":[{\"part_no\":\"only from the list\",\"qty\":1}],\"est_hours\":2,\"safety\":\"one sentence\",\"check_after\":\"what reading proves the fix worked\"}`;\nreturn [{ json: { ok: true, a, parts, screening, body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } } } }];"
    },
-   "id": "69950021-ecd8-43c3-807e-df99780bdf93",
+   "id": "98145aa9-2638-4cfa-93df-1d99ed529694",
    "name": "Build Diagnosis",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -215,7 +215,7 @@
      },
      "conditions": [
       {
-       "id": "15fac2e0-3261-4b3d-934b-a049c5dfc1d8",
+       "id": "4d075101-43bb-4ee8-81c3-048a857a0cfb",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -229,7 +229,7 @@
     },
     "options": {}
    },
-   "id": "a75960b3-dbb0-4730-8c4f-b6c7c06cd681",
+   "id": "645331cb-3921-467a-bf0d-b5df4901c927",
    "name": "Diagnose?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -251,7 +251,7 @@
      "timeout": 120000
     }
    },
-   "id": "40ac93cc-aba1-4122-8c08-834e8d51f093",
+   "id": "9ae11245-ee13-4b34-9058-85cf123ebdde",
    "name": "AI Diagnose",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -273,7 +273,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// Checks the AI answer, keeps only real parts, sets priority and due date from criticality and remaining life, and picks a technician by skill.\nconst { a, parts } = $('Build Diagnosis').first().json, i = $('Engine Input').first().json;\nlet d = null; try { d = JSON.parse(($json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('')); } catch (e) { d = null; }\nif (!d) d = { failure_mode: 'other', confidence: 0, explanation: 'The AI could not be reached; inspect the machine using the readings.', priority: 'P2', steps: ['Lock out and tag out the machine', 'Inspect bearings, coupling and mounting', 'Check temperature and current against baseline'], parts: [], est_hours: 2, safety: 'Lock out and tag out before work.' };\nconst s = (v, n = 300) => String(v ?? '').replace(/\\s+/g, ' ').trim().slice(0, n);\nconst byNo = Object.fromEntries(parts.map(p => [p.part_no, p]));\nconst use = (Array.isArray(d.parts) ? d.parts : []).filter(p => byNo[p.part_no]).map(p => ({ part_no: p.part_no, qty: Math.max(1, Math.min(4, Math.round(num(p.qty, 1)))) })).slice(0, 5);\nconst short = use.filter(p => num(byNo[p.part_no].stock) < p.qty).map(p => p.part_no);\nconst rul = a.rul_days === '' ? null : num(a.rul_days);\nlet pr = ['P1', 'P2', 'P3'].includes(d.priority) ? d.priority : 'P2';\nif (a.zone === 'D' || (rul !== null && rul < 2) || a.status === 'tripped') pr = 'P1'; else if (a.criticality === 'A' && pr === 'P3') pr = 'P2';\nconst now = $now.setZone('Africa/Cairo');\nconst due = now.plus({ hours: pr === 'P1' ? 8 : pr === 'P2' ? 48 : 168 }).toFormat('yyyy-MM-dd HH:mm');\nconst techs = $('Read Technicians').all().map(x => x.json).filter(t => t.tech_id);\nconst demo = String(i.source) === 'website';\nconst tech = demo ? techs.find(t => t.tech_id === 'T-DEMO') : (techs.filter(t => t.tech_id !== 'T-DEMO' && String(t.skills).includes(a.skill))[0] || techs.find(t => t.tech_id !== 'T-DEMO'));\nconst est = Math.max(0.5, Math.min(24, num(d.est_hours, 2)));\nconst avoided = Math.round(Math.max(0, num(S.unplanned_repair_hours, 10) - est) * num(a.downtime_cost_h));\nconst rnd = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');\nconst wo = { wo_id: 'WO-' + now.toFormat('yyMMdd-HHmm') + '-' + a.asset_id, created_at: now.toFormat('yyyy-MM-dd HH:mm'), asset_id: a.asset_id, asset: a.name, priority: pr, trigger: s(i.trigger, 300),\n  failure_mode: s(d.failure_mode, 60), confidence: Math.max(0, Math.min(100, Math.round(num(d.confidence) <= 1 ? num(d.confidence) * 100 : num(d.confidence)))), explanation: s(d.explanation, 600),\n  steps: (Array.isArray(d.steps) ? d.steps : []).map(x => s(x, 160)).filter(Boolean).slice(0, 8).join(' | '), parts: use.map(p => p.part_no + ' x' + p.qty).join(', '), est_hours: est,\n  safety: s(d.safety, 200), assigned_to: tech ? tech.tech_id : '', due, status: 'open', token: rnd(10), started_at: '', completed_at: '', root_cause: '', notes: s(d.check_after, 200) ? 'Check after: ' + s(d.check_after, 200) : '',\n  parts_used: '', downtime_min: '', cost_avoided: avoided, source: demo ? 'website' : i.source || 'sensor' };\nreturn [{ json: { ok: true, wo, tech: tech || {}, short, a: { asset_id: a.asset_id, name: a.name, vib: a.vib, zone: a.zone, health: a.health, rul_days: a.rul_days, temp: a.temp }, S } }];"
    },
-   "id": "b59841e5-12d5-4c02-b86e-f774f9de48d8",
+   "id": "a4ecc22f-6d2a-4582-add7-9b80cda91263",
    "name": "Plan Work Order",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -286,7 +286,7 @@
    "parameters": {
     "jsCode": "return [{ json: $json.wo }];"
    },
-   "id": "49a636b9-795a-4c53-8f55-f3589939e56f",
+   "id": "4b4ad276-1589-49ea-95fe-2c3e1171e8cb",
    "name": "Work Order Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -320,7 +320,7 @@
      "useAppend": true
     }
    },
-   "id": "819c292e-dd0c-4ffd-b425-a9fb443e66d9",
+   "id": "63819175-76cf-4cfa-9b39-015348f08934",
    "name": "Save Work Order",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -341,7 +341,7 @@
    "parameters": {
     "jsCode": "return [{ json: { asset_id: $('Plan Work Order').first().json.wo.asset_id, open_wo: $('Plan Work Order').first().json.wo.wo_id } }];"
    },
-   "id": "8705aa6e-0a11-43a7-bda2-34fd2e217b83",
+   "id": "38c1b5db-5982-493f-b909-acc4c09c9413",
    "name": "Asset Link",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -375,7 +375,7 @@
     },
     "options": {}
    },
-   "id": "ba5271f1-1924-4332-bd23-77c6005cd352",
+   "id": "ed383a1c-2448-4736-9431-5e1b3380de11",
    "name": "Mark Asset",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -396,7 +396,7 @@
    "parameters": {
     "jsCode": "// The technician gets the job with a link to their phone app; the planner gets the same plus any missing parts.\nconst p = $('Plan Work Order').first().json, wo = p.wo, S = p.S, base = String(S.n8n_base || '').replace(/\\/?$/, '/');\nconst link = p.tech.token ? `${base}webhook/masna-tech?t=${p.tech.tech_id}&k=${p.tech.token}` : '';\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:640px\"><h2>🛠️ ${esc(wo.priority)} · ${esc(wo.asset)} (${esc(wo.asset_id)})</h2>\n<p><b>${esc(wo.failure_mode)}</b> · AI confidence ${wo.confidence}% · due ${esc(wo.due)} · about ${wo.est_hours} h</p><p>${esc(wo.explanation)}</p>\n<p><b>Readings:</b> ${p.a.vib} mm/s (zone ${p.a.zone}), ${p.a.temp} °C, health ${p.a.health}/100${p.a.rul_days !== '' ? ', ~' + p.a.rul_days + ' days to zone D' : ''}.</p>\n<ol>${wo.steps.split(' | ').map(s => `<li>${esc(s)}</li>`).join('')}</ol><p><b>Parts:</b> ${esc(wo.parts || 'none')}${p.short.length ? ` · <span style=\"color:#C0392B\">⚠️ not enough stock: ${esc(p.short.join(', '))}</span>` : ''}</p>\n<p>⚠️ ${esc(wo.safety)}</p>${link ? `<p><a href=\"${link}\" style=\"display:inline-block;padding:10px 16px;background:#0E7C86;color:#fff;border-radius:6px;text-decoration:none\">Open my work orders</a></p>` : ''}\n<p style=\"color:#888\">Planned repair instead of a breakdown saves about ${Number(wo.cost_avoided).toLocaleString('en')} EGP of downtime.</p></div>`;\nconst tg = `🛠️ <b>${esc(wo.priority)} · ${esc(wo.asset)}</b>\\n${esc(wo.failure_mode)} (${wo.confidence}%) · ${p.a.vib} mm/s zone ${p.a.zone}\\nAssigned: ${esc(p.tech.name || '-')} · due ${esc(wo.due)}${p.short.length ? '\\n⚠️ Parts short: ' + esc(p.short.join(', ')) : ''}`;\nreturn [{ json: { html, tg, to: [p.tech.email, S.planner_email].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(','), chat: wo.source === 'website' ? '' : S.telegram_chat_id || '', subject: `🛠️ ${wo.priority} work order ${wo.wo_id}: ${wo.asset} · ${wo.failure_mode}`, demo: wo.source === 'website' } }];"
    },
-   "id": "fe71a45e-be0a-4c94-84da-5d222b5aa5a9",
+   "id": "eba1f205-6cc3-45fd-b4eb-98b7a4a56808",
    "name": "Build Notices",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -416,7 +416,7 @@
      },
      "conditions": [
       {
-       "id": "e18c703e-7011-4415-949e-b017e613cc8f",
+       "id": "3cdc8ef3-100a-471e-90d7-71bb77f2bb69",
        "leftValue": "={{ !$json.demo && !!$json.to }}",
        "rightValue": "",
        "operator": {
@@ -430,7 +430,7 @@
     },
     "options": {}
    },
-   "id": "4ff3566c-c1d6-4006-811a-b32bcd495bd0",
+   "id": "47795e20-dc79-41d0-befa-4d5dbecbd957",
    "name": "Email Needed?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -449,7 +449,7 @@
      "appendAttribution": false
     }
    },
-   "id": "83622b09-d3fe-49ae-bf81-f4bf0ef91961",
+   "id": "a2ee8300-73c6-441e-954c-1def536c05a8",
    "name": "Email Work Order",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -475,7 +475,7 @@
      },
      "conditions": [
       {
-       "id": "f95d257c-dcad-428d-91be-53cd153c02fe",
+       "id": "6a4b431c-a000-4702-9290-d416d1874332",
        "leftValue": "={{ !!$('Build Notices').first().json.chat }}",
        "rightValue": "",
        "operator": {
@@ -489,7 +489,7 @@
     },
     "options": {}
    },
-   "id": "1f264564-06fb-49e4-a037-c186b1326fc1",
+   "id": "2173844f-ecfe-47e0-a7d0-9918a487095b",
    "name": "Telegram Set?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -507,7 +507,7 @@
      "parse_mode": "HTML"
     }
    },
-   "id": "36adc149-2caa-4009-8632-9de07be5a404",
+   "id": "dfdb2c28-6930-4e7e-a5e6-922dde3b0f7d",
    "name": "Work Order on Telegram",
    "type": "n8n-nodes-base.telegram",
    "typeVersion": 1.2,
@@ -526,7 +526,7 @@
    "parameters": {
     "jsCode": "const p = $('Plan Work Order').first().json;\nreturn [{ json: { ok: true, wo: (({ token, ...r }) => r)(p.wo), tech: p.tech.name || '', short: p.short } }];"
    },
-   "id": "d4210566-e78f-4035-a869-956dc12a7d31",
+   "id": "707185f6-7ad2-4249-869d-66c3ad94e525",
    "name": "Engine Result",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -539,7 +539,7 @@
    "parameters": {
     "jsCode": "return [{ json: $json }];"
    },
-   "id": "4c137439-09dd-469d-9881-8f4f9cc4790f",
+   "id": "27290851-1621-48c2-b52c-7bf4a315e755",
    "name": "Engine Skipped",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,

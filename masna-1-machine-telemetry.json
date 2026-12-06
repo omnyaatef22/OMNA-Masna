@@ -12,7 +12,7 @@
      ]
     }
    },
-   "id": "88a4a085-1528-4838-add1-45dc99d47bdb",
+   "id": "6d1671bc-7b98-46d4-add9-e64cfff3525b",
    "name": "Every Hour",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.3,
@@ -35,7 +35,7 @@
     },
     "options": {}
    },
-   "id": "8068d5d4-39d3-49ce-8c35-62ba6d5ba6f4",
+   "id": "b2d14687-473c-4f5b-b4d3-b4a6acb5082c",
    "name": "Read Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -68,7 +68,7 @@
     },
     "options": {}
    },
-   "id": "de641cab-c496-4600-9a4a-5fa0b6083bfe",
+   "id": "10422f78-26c4-458e-b4e4-43c2e5b6f56e",
    "name": "Read Work Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -101,7 +101,7 @@
     },
     "options": {}
    },
-   "id": "259ca7ec-84d6-4fc8-b26e-f4a551318f2d",
+   "id": "3acf67bb-04bc-4728-9882-55abf6e7db5a",
    "name": "Read Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -122,9 +122,9 @@
   },
   {
    "parameters": {
-    "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\nconst parseT = s => { const d = DateTime.fromFormat(String(s || ''), 'yyyy-MM-dd H:mm', { zone: 'Africa/Cairo' }); return d.isValid ? d : null; };\n\nconst SIG = { // what each fault does to the signals as wear grows from 0 to 1\n  bearing:      w => ({ vib: 7 * w ** 2, hf: 6 * w ** 2, x1: 0.2 * w, x2: 0.2 * w, temp: 24 * w ** 1.5, cur: 0.02 * w }),\n  misalignment: w => ({ vib: 4.5 * w ** 1.3, hf: 0.3 * w, x1: 0.8 * w, x2: 4 * w, temp: 10 * w, cur: 0.08 * w }),\n  imbalance:    w => ({ vib: 5 * w ** 1.2, hf: 0.2 * w, x1: 5 * w, x2: 0.5 * w, temp: 4 * w, cur: 0.03 * w }),\n  overheat:     w => ({ vib: 1 * w, hf: 0.3 * w, x1: 0.2 * w, x2: 0.2 * w, temp: 35 * w, cur: 0.15 * w }),\n  cavitation:   w => ({ vib: 3.5 * w, hf: 3 * w, x1: 0.6 * w, x2: 0.3 * w, temp: 1.2 * w, cur: -0.16 * w }),   // starved pump: noisy, but it draws less current and hardly heats\n  none:         w => ({ vib: 0.3 * w, hf: 0.1 * w, x1: 0.1 * w, x2: 0.1 * w, temp: 2 * w, cur: 0 }),\n};\nconst RATE = { bearing: 0.004, misalignment: 0.003, imbalance: 0.004, overheat: 0.005, cavitation: 0.006, none: 0.0004 };\nconst zoneOf = v => v < 1.4 ? 'A' : v < 2.8 ? 'B' : v < 4.5 ? 'C' : 'D';   // ISO 10816-3, group 2, rigid foundation (mm/s RMS)\nconst gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };\nfunction reading(a, running) {\n  const w = Math.max(0, Math.min(1, num(a.wear))), s = (SIG[a.fault] || SIG.none)(w), n = () => 1 + gauss() * 0.04;\n  if (!running) return { vib: Number((0.15 * n()).toFixed(2)), temp: Number((num(a.base_temp) - 18 + s.temp * 0.3).toFixed(1)), current: 0, band_1x: 0.05, band_2x: 0.02, band_hf: 0.03 };\n  return { vib: Number(((num(a.base_vib) + s.vib) * n()).toFixed(2)), temp: Number((num(a.base_temp) + s.temp + gauss() * 0.6).toFixed(1)),\n    current: Number((num(a.base_current) * (1 + s.cur) * n()).toFixed(1)), band_1x: Number(((num(a.base_vib) * 0.55 + s.x1) * n()).toFixed(2)),\n    band_2x: Number(((num(a.base_vib) * 0.2 + s.x2) * n()).toFixed(2)), band_hf: Number(((num(a.base_vib) * 0.15 + s.hf) * n()).toFixed(2)) };\n}\nconst hist = s => String(s || '').split(',').map(Number).filter(Number.isFinite);\n// Least-squares slope per running hour; it only counts as a trend when it is clearly larger than the sensor noise.\nfunction slope(ys) { const n = ys.length; if (n < 6) return 0; const mx = (n - 1) / 2, my = ys.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0; ys.forEach((y, i) => { sxy += (i - mx) * (y - my); sxx += (i - mx) ** 2; });\n  const k = sxy / sxx, res = ys.reduce((s, y, i) => s + (y - (my + k * (i - mx))) ** 2, 0), se = Math.sqrt(res / (n - 2) / sxx); return Math.abs(k) > 3 * se ? k : 0; }\nfunction health(a) {\n  const vib = num(a.vib), temp = num(a.temp), cur = num(a.current), vh = hist(a.vib_hist).slice(-24);\n  const zone = zoneOf(vib), k = slope(vh), hours = a.duty === '24/7' ? 24 : 16;\n  const rul = k > 0.005 && vib < 4.5 ? Number(((4.5 - vib) / k / hours).toFixed(1)) : vib >= 4.5 ? 0 : '';\n  const tempEx = Math.max(0, temp - (num(a.base_temp) + 12)), curDev = num(a.rated_current) ? Math.abs(cur - num(a.base_current)) / num(a.rated_current) : 0;\n  let score = 100 - { A: 0, B: 8, C: 35, D: 60 }[zone] - tempEx * 1.6 - (a.status === 'stopped' ? 0 : curDev * 60) - (rul !== '' && rul < 14 ? (14 - rul) * 2 : 0);\n  score = Math.round(Math.max(0, Math.min(100, score)));\n  const risk = zone === 'D' || score < 40 || (rul !== '' && rul < 2) ? 'critical' : zone === 'C' || score < 65 || (rul !== '' && rul < 7) ? 'warning' : 'ok';\n  return { zone, health: score, risk, rul_days: rul, trend: k > 0.01 ? 'rising' : k < -0.01 ? 'falling' : 'stable' };\n}\nconst push = (s, v, n = 48) => hist(s).concat([v]).slice(-n).join(',');\n\n// Two shifts (06:00-22:00), Saturday to Thursday; utilities run around the clock.\nconst isRunning = (a, t) => a.status === 'tripped' ? false : a.duty === '24/7' ? true : t.weekday !== 5 && t.hour >= 6 && t.hour < 22;\n\n// Until vibration sensors are fitted, each machine is simulated: wear grows while it runs, and its fault changes the vibration bands, temperature and current.\nconst now = $now.setZone('Africa/Cairo'), stamp = now.toFormat('yyyy-MM-dd HH:mm');\nconst wos = $('Read Work Orders').all().map(i => i.json).filter(x => x.wo_id);\nconst assets = [], tele = [], closeWo = [];\nfor (const a0 of $('Read Assets').all().map(i => i.json).filter(x => x.asset_id)) {\n  if (a0.status === 'device' && parseT(a0.updated_at) && now.diff(parseT(a0.updated_at), 'hours').hours < 3) continue;   // a real sensor is reporting; if it goes silent the model takes over\n  let a = { ...a0 };\n  // Sample plant only: a work order left open too long is closed by the (fictional) night crew, so the demo never stays broken.\n  const open = wos.find(x => x.wo_id === a.open_wo && ['open', 'in_progress'].includes(x.status));\n  if (open && parseT(open.created_at) && now.diff(parseT(open.created_at), 'hours').hours > (a.asset_id === 'DP-1' ? 3 : num(S.auto_close_hours, 36))) {\n    closeWo.push({ wo_id: open.wo_id, status: 'done', completed_at: stamp, root_cause: open.failure_mode, notes: 'Closed by the sample night crew (demo plant).', source: open.source });\n    a = { ...a, fault: 'none', wear: 0.02, wear_rate: RATE.none, status: a.status === 'device' ? 'device' : 'running', open_wo: '', last_maintenance: now.toFormat('yyyy-MM-dd'), vib_hist: '', temp_hist: '' };\n  }\n  const run = isRunning(a, now);\n  if (run) a.wear = Math.min(1, num(a.wear) + num(a.wear_rate, RATE[a.fault] || 0.0004));\n  const x = reading(a, run);\n  a = { ...a, ...x, status: a.status === 'tripped' ? 'tripped' : run ? 'running' : 'idle' };\n  if (run) { a.vib_hist = push(a.vib_hist, x.vib); a.temp_hist = push(a.temp_hist, x.temp); }\n  if (num(a.wear) >= 1 && a.status === 'running') a.status = 'tripped';     // protection trips the machine\n  const h = health(a);\n  assets.push({ asset_id: a.asset_id, wear: Number(num(a.wear).toFixed(3)), fault: a.fault, wear_rate: a.wear_rate, status: a.status, vib: a.vib, temp: a.temp, current: a.current,\n    band_1x: a.band_1x, band_2x: a.band_2x, band_hf: a.band_hf, ...h, vib_hist: a.vib_hist, temp_hist: a.temp_hist, updated_at: stamp, open_wo: a.open_wo || '', last_maintenance: a.last_maintenance });\n  tele.push({ time: stamp, asset_id: a.asset_id, vib: a.vib, temp: a.temp, current: a.current, band_1x: a.band_1x, band_2x: a.band_2x, band_hf: a.band_hf, state: a.status, source: 'sim' });\n}\nreturn [{ json: { via: 'sim', assets, tele, closeWo } }];"
+    "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\nconst parseT = s => { const d = DateTime.fromFormat(String(s || ''), 'yyyy-MM-dd H:mm', { zone: 'Africa/Cairo' }); return d.isValid ? d : null; };\n\nconst SIG = { // what each fault does to the signals as wear grows from 0 to 1\n  bearing:      w => ({ vib: 7 * w ** 2, hf: 6 * w ** 2, x1: 0.2 * w, x2: 0.2 * w, temp: 24 * w ** 1.5, cur: 0.02 * w }),\n  misalignment: w => ({ vib: 4.5 * w ** 1.3, hf: 0.3 * w, x1: 0.8 * w, x2: 4 * w, temp: 10 * w, cur: 0.08 * w }),\n  imbalance:    w => ({ vib: 5 * w ** 1.2, hf: 0.2 * w, x1: 5 * w, x2: 0.5 * w, temp: 4 * w, cur: 0.03 * w }),\n  overheat:     w => ({ vib: 1 * w, hf: 0.3 * w, x1: 0.2 * w, x2: 0.2 * w, temp: 35 * w, cur: 0.15 * w }),\n  cavitation:   w => ({ vib: 3.5 * w, hf: 3 * w, x1: 0.6 * w, x2: 0.3 * w, temp: 1.2 * w, cur: -0.16 * w }),   // starved pump: noisy, but it draws less current and hardly heats\n  none:         w => ({ vib: 0.3 * w, hf: 0.1 * w, x1: 0.1 * w, x2: 0.1 * w, temp: 2 * w, cur: 0 }),\n};\nconst RATE = { bearing: 0.004, misalignment: 0.003, imbalance: 0.004, overheat: 0.005, cavitation: 0.006, none: 0.0004 };\nconst zoneOf = v => v < 1.4 ? 'A' : v < 2.8 ? 'B' : v < 4.5 ? 'C' : 'D';   // ISO 10816-3, group 2, rigid foundation (mm/s RMS)\nconst gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };\nfunction reading(a, running) {\n  const w = Math.max(0, Math.min(1, num(a.wear))), s = (SIG[a.fault] || SIG.none)(w), n = () => 1 + gauss() * 0.04;\n  if (!running) return { vib: Number((0.15 * n()).toFixed(2)), temp: Number((num(a.base_temp) - 18 + s.temp * 0.3).toFixed(1)), current: 0, band_1x: 0.05, band_2x: 0.02, band_hf: 0.03 };\n  return { vib: Number(((num(a.base_vib) + s.vib) * n()).toFixed(2)), temp: Number((num(a.base_temp) + s.temp + gauss() * 0.6).toFixed(1)),\n    current: Number((num(a.base_current) * (1 + s.cur) * n()).toFixed(1)), band_1x: Number(((num(a.base_vib) * 0.55 + s.x1) * n()).toFixed(2)),\n    band_2x: Number(((num(a.base_vib) * 0.2 + s.x2) * n()).toFixed(2)), band_hf: Number(((num(a.base_vib) * 0.15 + s.hf) * n()).toFixed(2)) };\n}\nconst hist = s => String(s || '').split(',').filter(x => x.trim() !== '').map(Number).filter(x => Number.isFinite(x) && x > 0.05);   // a running machine never reads zero\n// Least-squares slope per running hour; it only counts as a trend when it is clearly larger than the sensor noise.\nfunction slope(ys) { const n = ys.length; if (n < 6) return 0; const mx = (n - 1) / 2, my = ys.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0; ys.forEach((y, i) => { sxy += (i - mx) * (y - my); sxx += (i - mx) ** 2; });\n  const k = sxy / sxx, res = ys.reduce((s, y, i) => s + (y - (my + k * (i - mx))) ** 2, 0), se = Math.sqrt(res / (n - 2) / sxx); return Math.abs(k) > 3 * se ? k : 0; }\nfunction health(a) {\n  const vib = num(a.vib), temp = num(a.temp), cur = num(a.current), vh = hist(a.vib_hist).slice(-24);\n  const zone = zoneOf(vib), k = slope(vh), hours = a.duty === '24/7' ? 24 : 16;\n  const rul = k > 0.005 && vib < 4.5 ? Number(((4.5 - vib) / k / hours).toFixed(1)) : vib >= 4.5 ? 0 : '';\n  const tempEx = Math.max(0, temp - (num(a.base_temp) + 12)), curDev = num(a.rated_current) ? Math.abs(cur - num(a.base_current)) / num(a.rated_current) : 0;\n  let score = 100 - { A: 0, B: 8, C: 35, D: 60 }[zone] - tempEx * 1.6 - (a.status === 'stopped' ? 0 : curDev * 60) - (rul !== '' && rul < 14 ? (14 - rul) * 2 : 0);\n  score = Math.round(Math.max(0, Math.min(100, score)));\n  const risk = zone === 'D' || score < 40 || (rul !== '' && rul < 2) ? 'critical' : zone === 'C' || score < 65 || (rul !== '' && rul < 7) ? 'warning' : 'ok';\n  return { zone, health: score, risk, rul_days: rul, trend: k > 0.01 ? 'rising' : k < -0.01 ? 'falling' : 'stable' };\n}\nconst push = (s, v, n = 48) => hist(s).concat([v]).slice(-n).join(',');\n\n// Two shifts (06:00-22:00), Saturday to Thursday; utilities run around the clock.\nconst isRunning = (a, t) => a.status === 'tripped' ? false : a.duty === '24/7' ? true : t.weekday !== 5 && t.hour >= 6 && t.hour < 22;\n\n// Until vibration sensors are fitted, each machine is simulated: wear grows while it runs, and its fault changes the vibration bands, temperature and current.\nconst now = $now.setZone('Africa/Cairo'), stamp = now.toFormat('yyyy-MM-dd HH:mm');\nconst wos = $('Read Work Orders').all().map(i => i.json).filter(x => x.wo_id);\nconst assets = [], tele = [], closeWo = [];\nfor (const a0 of $('Read Assets').all().map(i => i.json).filter(x => x.asset_id)) {\n  if (a0.status === 'device' && parseT(a0.updated_at) && now.diff(parseT(a0.updated_at), 'hours').hours < 3) continue;   // a real sensor is reporting; if it goes silent the model takes over\n  let a = { ...a0 };\n  // Sample plant only: a work order left open too long is closed by the (fictional) night crew, so the demo never stays broken.\n  const open = wos.find(x => x.wo_id === a.open_wo && ['open', 'in_progress'].includes(x.status));\n  if (open && parseT(open.created_at) && now.diff(parseT(open.created_at), 'hours').hours > (a.asset_id === 'DP-1' ? 3 : num(S.auto_close_hours, 36))) {\n    closeWo.push({ wo_id: open.wo_id, status: 'done', completed_at: stamp, root_cause: open.failure_mode, notes: 'Closed by the sample night crew (demo plant).', source: open.source });\n    a = { ...a, fault: 'none', wear: 0.02, wear_rate: RATE.none, status: a.status === 'device' ? 'device' : 'running', open_wo: '', last_maintenance: now.toFormat('yyyy-MM-dd'), vib_hist: '', temp_hist: '' };\n  }\n  const run = isRunning(a, now);\n  if (run) a.wear = Math.min(1, num(a.wear) + num(a.wear_rate, RATE[a.fault] || 0.0004));\n  const x = reading(a, run);\n  a = { ...a, ...x, status: a.status === 'tripped' ? 'tripped' : run ? 'running' : 'idle' };\n  if (run) { a.vib_hist = push(a.vib_hist, x.vib); a.temp_hist = push(a.temp_hist, x.temp); }\n  if (num(a.wear) >= 1 && a.status === 'running') a.status = 'tripped';     // protection trips the machine\n  const h = health(a);\n  assets.push({ asset_id: a.asset_id, wear: Number(num(a.wear).toFixed(3)), fault: a.fault, wear_rate: a.wear_rate, status: a.status, vib: a.vib, temp: a.temp, current: a.current,\n    band_1x: a.band_1x, band_2x: a.band_2x, band_hf: a.band_hf, ...h, vib_hist: a.vib_hist, temp_hist: a.temp_hist, updated_at: stamp, open_wo: a.open_wo || '', last_maintenance: a.last_maintenance });\n  tele.push({ time: stamp, asset_id: a.asset_id, vib: a.vib, temp: a.temp, current: a.current, band_1x: a.band_1x, band_2x: a.band_2x, band_hf: a.band_hf, state: a.status, source: 'sim' });\n}\nreturn [{ json: { via: 'sim', assets, tele, closeWo } }];"
    },
-   "id": "8da80f9f-fc9e-4db0-b0ea-5affde1bcc96",
+   "id": "a25374d5-daca-41f9-b09e-81055ba63fe1",
    "name": "Simulate Machines",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -140,7 +140,7 @@
     "responseMode": "responseNode",
     "options": {}
    },
-   "id": "fbb2799e-4b42-4d8d-ae03-34f0acacaa17",
+   "id": "a5afec8c-8b8d-40fc-8d80-ba59dd486a6d",
    "name": "Sensor Data (Device API)",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -148,7 +148,7 @@
     0,
     320
    ],
-   "webhookId": "a23e46be-5fe5-4a00-ae6f-97eca52bbe6f"
+   "webhookId": "a75db2c8-034d-4901-8663-a704154a1f5b"
   },
   {
    "parameters": {
@@ -164,7 +164,7 @@
     },
     "options": {}
    },
-   "id": "4ffbed09-f5c7-4149-be99-69e1c947d42d",
+   "id": "d24869ff-5819-4330-b850-21c664460ef6",
    "name": "Device Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -197,7 +197,7 @@
     },
     "options": {}
    },
-   "id": "9c144c79-1bb9-4e42-b882-332755bee0ff",
+   "id": "27a883cc-cc1e-4259-b2a4-d47a79255336",
    "name": "Device Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -218,9 +218,9 @@
   },
   {
    "parameters": {
-    "jsCode": "const S = Object.fromEntries($('Device Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\nconst parseT = s => { const d = DateTime.fromFormat(String(s || ''), 'yyyy-MM-dd H:mm', { zone: 'Africa/Cairo' }); return d.isValid ? d : null; };\n\nconst SIG = { // what each fault does to the signals as wear grows from 0 to 1\n  bearing:      w => ({ vib: 7 * w ** 2, hf: 6 * w ** 2, x1: 0.2 * w, x2: 0.2 * w, temp: 24 * w ** 1.5, cur: 0.02 * w }),\n  misalignment: w => ({ vib: 4.5 * w ** 1.3, hf: 0.3 * w, x1: 0.8 * w, x2: 4 * w, temp: 10 * w, cur: 0.08 * w }),\n  imbalance:    w => ({ vib: 5 * w ** 1.2, hf: 0.2 * w, x1: 5 * w, x2: 0.5 * w, temp: 4 * w, cur: 0.03 * w }),\n  overheat:     w => ({ vib: 1 * w, hf: 0.3 * w, x1: 0.2 * w, x2: 0.2 * w, temp: 35 * w, cur: 0.15 * w }),\n  cavitation:   w => ({ vib: 3.5 * w, hf: 3 * w, x1: 0.6 * w, x2: 0.3 * w, temp: 1.2 * w, cur: -0.16 * w }),   // starved pump: noisy, but it draws less current and hardly heats\n  none:         w => ({ vib: 0.3 * w, hf: 0.1 * w, x1: 0.1 * w, x2: 0.1 * w, temp: 2 * w, cur: 0 }),\n};\nconst RATE = { bearing: 0.004, misalignment: 0.003, imbalance: 0.004, overheat: 0.005, cavitation: 0.006, none: 0.0004 };\nconst zoneOf = v => v < 1.4 ? 'A' : v < 2.8 ? 'B' : v < 4.5 ? 'C' : 'D';   // ISO 10816-3, group 2, rigid foundation (mm/s RMS)\nconst gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };\nfunction reading(a, running) {\n  const w = Math.max(0, Math.min(1, num(a.wear))), s = (SIG[a.fault] || SIG.none)(w), n = () => 1 + gauss() * 0.04;\n  if (!running) return { vib: Number((0.15 * n()).toFixed(2)), temp: Number((num(a.base_temp) - 18 + s.temp * 0.3).toFixed(1)), current: 0, band_1x: 0.05, band_2x: 0.02, band_hf: 0.03 };\n  return { vib: Number(((num(a.base_vib) + s.vib) * n()).toFixed(2)), temp: Number((num(a.base_temp) + s.temp + gauss() * 0.6).toFixed(1)),\n    current: Number((num(a.base_current) * (1 + s.cur) * n()).toFixed(1)), band_1x: Number(((num(a.base_vib) * 0.55 + s.x1) * n()).toFixed(2)),\n    band_2x: Number(((num(a.base_vib) * 0.2 + s.x2) * n()).toFixed(2)), band_hf: Number(((num(a.base_vib) * 0.15 + s.hf) * n()).toFixed(2)) };\n}\nconst hist = s => String(s || '').split(',').map(Number).filter(Number.isFinite);\n// Least-squares slope per running hour; it only counts as a trend when it is clearly larger than the sensor noise.\nfunction slope(ys) { const n = ys.length; if (n < 6) return 0; const mx = (n - 1) / 2, my = ys.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0; ys.forEach((y, i) => { sxy += (i - mx) * (y - my); sxx += (i - mx) ** 2; });\n  const k = sxy / sxx, res = ys.reduce((s, y, i) => s + (y - (my + k * (i - mx))) ** 2, 0), se = Math.sqrt(res / (n - 2) / sxx); return Math.abs(k) > 3 * se ? k : 0; }\nfunction health(a) {\n  const vib = num(a.vib), temp = num(a.temp), cur = num(a.current), vh = hist(a.vib_hist).slice(-24);\n  const zone = zoneOf(vib), k = slope(vh), hours = a.duty === '24/7' ? 24 : 16;\n  const rul = k > 0.005 && vib < 4.5 ? Number(((4.5 - vib) / k / hours).toFixed(1)) : vib >= 4.5 ? 0 : '';\n  const tempEx = Math.max(0, temp - (num(a.base_temp) + 12)), curDev = num(a.rated_current) ? Math.abs(cur - num(a.base_current)) / num(a.rated_current) : 0;\n  let score = 100 - { A: 0, B: 8, C: 35, D: 60 }[zone] - tempEx * 1.6 - (a.status === 'stopped' ? 0 : curDev * 60) - (rul !== '' && rul < 14 ? (14 - rul) * 2 : 0);\n  score = Math.round(Math.max(0, Math.min(100, score)));\n  const risk = zone === 'D' || score < 40 || (rul !== '' && rul < 2) ? 'critical' : zone === 'C' || score < 65 || (rul !== '' && rul < 7) ? 'warning' : 'ok';\n  return { zone, health: score, risk, rul_days: rul, trend: k > 0.01 ? 'rising' : k < -0.01 ? 'falling' : 'stable' };\n}\nconst push = (s, v, n = 48) => hist(s).concat([v]).slice(-n).join(',');\n\n// Real sensor gateways post RMS vibration (mm/s), temperature (°C) and current (A), with the plant's device key.\nconst r = $('Sensor Data (Device API)').first().json, b = r.body || {};\nif (!S.device_key || r.headers?.['x-device-key'] !== S.device_key) return [{ json: { ok: false, status: 401, error: 'Invalid or missing x-device-key header.' } }];\nconst a0 = $('Device Assets').all().map(i => i.json).find(x => x.asset_id === b.asset_id);\nif (!a0) return [{ json: { ok: false, status: 400, error: 'Unknown asset_id.' } }];\nconst v = num(b.vib, NaN), t = num(b.temp, NaN);\nif (!(v >= 0 && v < 50) || !(t > -20 && t < 200)) return [{ json: { ok: false, status: 400, error: 'vib must be 0-50 mm/s and temp -20 to 200 °C.' } }];\nconst stamp = $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm');\nconst x = { vib: v, temp: t, current: num(b.current, num(a0.current)), band_1x: num(b.band_1x, ''), band_2x: num(b.band_2x, ''), band_hf: num(b.band_hf, '') };\nconst a = { ...a0, ...x, status: 'device', vib_hist: push(a0.vib_hist, v), temp_hist: push(a0.temp_hist, t) };\nconst h = health(a);\nreturn [{ json: { ok: true, via: 'device', assets: [{ asset_id: a.asset_id, status: 'device', ...x, ...h, vib_hist: a.vib_hist, temp_hist: a.temp_hist, updated_at: stamp, open_wo: a0.open_wo || '' }],\n  tele: [{ time: stamp, asset_id: a.asset_id, ...x, state: 'running', source: 'device' }], closeWo: [] } }];"
+    "jsCode": "const S = Object.fromEntries($('Device Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\nconst parseT = s => { const d = DateTime.fromFormat(String(s || ''), 'yyyy-MM-dd H:mm', { zone: 'Africa/Cairo' }); return d.isValid ? d : null; };\n\nconst SIG = { // what each fault does to the signals as wear grows from 0 to 1\n  bearing:      w => ({ vib: 7 * w ** 2, hf: 6 * w ** 2, x1: 0.2 * w, x2: 0.2 * w, temp: 24 * w ** 1.5, cur: 0.02 * w }),\n  misalignment: w => ({ vib: 4.5 * w ** 1.3, hf: 0.3 * w, x1: 0.8 * w, x2: 4 * w, temp: 10 * w, cur: 0.08 * w }),\n  imbalance:    w => ({ vib: 5 * w ** 1.2, hf: 0.2 * w, x1: 5 * w, x2: 0.5 * w, temp: 4 * w, cur: 0.03 * w }),\n  overheat:     w => ({ vib: 1 * w, hf: 0.3 * w, x1: 0.2 * w, x2: 0.2 * w, temp: 35 * w, cur: 0.15 * w }),\n  cavitation:   w => ({ vib: 3.5 * w, hf: 3 * w, x1: 0.6 * w, x2: 0.3 * w, temp: 1.2 * w, cur: -0.16 * w }),   // starved pump: noisy, but it draws less current and hardly heats\n  none:         w => ({ vib: 0.3 * w, hf: 0.1 * w, x1: 0.1 * w, x2: 0.1 * w, temp: 2 * w, cur: 0 }),\n};\nconst RATE = { bearing: 0.004, misalignment: 0.003, imbalance: 0.004, overheat: 0.005, cavitation: 0.006, none: 0.0004 };\nconst zoneOf = v => v < 1.4 ? 'A' : v < 2.8 ? 'B' : v < 4.5 ? 'C' : 'D';   // ISO 10816-3, group 2, rigid foundation (mm/s RMS)\nconst gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };\nfunction reading(a, running) {\n  const w = Math.max(0, Math.min(1, num(a.wear))), s = (SIG[a.fault] || SIG.none)(w), n = () => 1 + gauss() * 0.04;\n  if (!running) return { vib: Number((0.15 * n()).toFixed(2)), temp: Number((num(a.base_temp) - 18 + s.temp * 0.3).toFixed(1)), current: 0, band_1x: 0.05, band_2x: 0.02, band_hf: 0.03 };\n  return { vib: Number(((num(a.base_vib) + s.vib) * n()).toFixed(2)), temp: Number((num(a.base_temp) + s.temp + gauss() * 0.6).toFixed(1)),\n    current: Number((num(a.base_current) * (1 + s.cur) * n()).toFixed(1)), band_1x: Number(((num(a.base_vib) * 0.55 + s.x1) * n()).toFixed(2)),\n    band_2x: Number(((num(a.base_vib) * 0.2 + s.x2) * n()).toFixed(2)), band_hf: Number(((num(a.base_vib) * 0.15 + s.hf) * n()).toFixed(2)) };\n}\nconst hist = s => String(s || '').split(',').filter(x => x.trim() !== '').map(Number).filter(x => Number.isFinite(x) && x > 0.05);   // a running machine never reads zero\n// Least-squares slope per running hour; it only counts as a trend when it is clearly larger than the sensor noise.\nfunction slope(ys) { const n = ys.length; if (n < 6) return 0; const mx = (n - 1) / 2, my = ys.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0; ys.forEach((y, i) => { sxy += (i - mx) * (y - my); sxx += (i - mx) ** 2; });\n  const k = sxy / sxx, res = ys.reduce((s, y, i) => s + (y - (my + k * (i - mx))) ** 2, 0), se = Math.sqrt(res / (n - 2) / sxx); return Math.abs(k) > 3 * se ? k : 0; }\nfunction health(a) {\n  const vib = num(a.vib), temp = num(a.temp), cur = num(a.current), vh = hist(a.vib_hist).slice(-24);\n  const zone = zoneOf(vib), k = slope(vh), hours = a.duty === '24/7' ? 24 : 16;\n  const rul = k > 0.005 && vib < 4.5 ? Number(((4.5 - vib) / k / hours).toFixed(1)) : vib >= 4.5 ? 0 : '';\n  const tempEx = Math.max(0, temp - (num(a.base_temp) + 12)), curDev = num(a.rated_current) ? Math.abs(cur - num(a.base_current)) / num(a.rated_current) : 0;\n  let score = 100 - { A: 0, B: 8, C: 35, D: 60 }[zone] - tempEx * 1.6 - (a.status === 'stopped' ? 0 : curDev * 60) - (rul !== '' && rul < 14 ? (14 - rul) * 2 : 0);\n  score = Math.round(Math.max(0, Math.min(100, score)));\n  const risk = zone === 'D' || score < 40 || (rul !== '' && rul < 2) ? 'critical' : zone === 'C' || score < 65 || (rul !== '' && rul < 7) ? 'warning' : 'ok';\n  return { zone, health: score, risk, rul_days: rul, trend: k > 0.01 ? 'rising' : k < -0.01 ? 'falling' : 'stable' };\n}\nconst push = (s, v, n = 48) => hist(s).concat([v]).slice(-n).join(',');\n\n// Real sensor gateways post RMS vibration (mm/s), temperature (°C) and current (A), with the plant's device key.\nconst r = $('Sensor Data (Device API)').first().json, b = r.body || {};\nif (!S.device_key || r.headers?.['x-device-key'] !== S.device_key) return [{ json: { ok: false, status: 401, error: 'Invalid or missing x-device-key header.' } }];\nconst a0 = $('Device Assets').all().map(i => i.json).find(x => x.asset_id === b.asset_id);\nif (!a0) return [{ json: { ok: false, status: 400, error: 'Unknown asset_id.' } }];\nconst v = num(b.vib, NaN), t = num(b.temp, NaN);\nif (!(v >= 0 && v < 50) || !(t > -20 && t < 200)) return [{ json: { ok: false, status: 400, error: 'vib must be 0-50 mm/s and temp -20 to 200 °C.' } }];\nconst stamp = $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm');\nconst x = { vib: v, temp: t, current: num(b.current, num(a0.current)), band_1x: num(b.band_1x, ''), band_2x: num(b.band_2x, ''), band_hf: num(b.band_hf, '') };\nconst a = { ...a0, ...x, status: 'device', vib_hist: push(a0.vib_hist, v), temp_hist: push(a0.temp_hist, t) };\nconst h = health(a);\nreturn [{ json: { ok: true, via: 'device', assets: [{ asset_id: a.asset_id, status: 'device', ...x, ...h, vib_hist: a.vib_hist, temp_hist: a.temp_hist, updated_at: stamp, open_wo: a0.open_wo || '' }],\n  tele: [{ time: stamp, asset_id: a.asset_id, ...x, state: 'running', source: 'device' }], closeWo: [] } }];"
    },
-   "id": "b18a836a-0bdb-47b6-8ada-ca7c12a83b25",
+   "id": "b7bb037e-818c-439a-bc95-c69c5026cd54",
    "name": "Check Sensor Data",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -240,7 +240,7 @@
      },
      "conditions": [
       {
-       "id": "ecd197a9-1b5d-42b2-99de-aa6e0b562924",
+       "id": "1beb1ae0-f560-4267-8d3b-d39b9f15bf49",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -254,7 +254,7 @@
     },
     "options": {}
    },
-   "id": "6b859cc7-0f3c-4415-b5bf-1cf0e046fdb7",
+   "id": "63e156c1-c135-48eb-8ce1-9f13f459306f",
    "name": "Data OK?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -269,7 +269,7 @@
     "responseBody": "={{ { ok: true, health: $json.assets[0].health, zone: $json.assets[0].zone, risk: $json.assets[0].risk, rul_days: $json.assets[0].rul_days } }}",
     "options": {}
    },
-   "id": "efef1639-f927-4622-a79f-44bd8048b866",
+   "id": "57ebfb84-98f7-4691-b32d-10c54a363a5e",
    "name": "Accept Data",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -286,7 +286,7 @@
      "responseCode": "={{ $json.status }}"
     }
    },
-   "id": "edddc6c9-685e-409f-8532-89188a4bc7b9",
+   "id": "6607aad1-ef4c-4b5b-9d21-fed29df39958",
    "name": "Reject Data",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -299,7 +299,7 @@
    "parameters": {
     "jsCode": "// One shape from both paths.\nreturn [{ json: $input.first().json }];"
    },
-   "id": "89345335-46f8-4d5c-9cc2-1ae37c952a0d",
+   "id": "5445dbe3-80af-43dc-a771-fff7e536b97c",
    "name": "Machine State",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -312,7 +312,7 @@
    "parameters": {
     "jsCode": "return $('Machine State').first().json.assets.map(a => ({ json: a }));"
    },
-   "id": "324cbcff-ce1b-4563-bf62-8fc72a8610d4",
+   "id": "1057bb79-ae69-40fb-b372-67f2e5ea2ee3",
    "name": "Asset Updates",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -346,7 +346,7 @@
     },
     "options": {}
    },
-   "id": "f1c48798-74c7-4f11-9f4e-f18d86a2f2c4",
+   "id": "5024bc05-8588-40c0-955e-364f402a4f4b",
    "name": "Update Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -367,7 +367,7 @@
    "parameters": {
     "jsCode": "return $('Machine State').first().json.tele.map(t => ({ json: t }));"
    },
-   "id": "59df8272-2e4c-420b-a2a9-2afd867e714b",
+   "id": "3ab7585f-3a3e-41b2-bbc0-0eebc8f4ce68",
    "name": "Telemetry Rows",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -402,7 +402,7 @@
      "useAppend": true
     }
    },
-   "id": "d8612960-1c2c-4623-8db5-39897e14d07e",
+   "id": "6314a5ad-dd03-419f-bf14-43f60df14acc",
    "name": "Save Telemetry",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -423,7 +423,7 @@
    "parameters": {
     "jsCode": "// Zone C or D, a falling health score or less than a week of life left, and no open work order yet.\nconst s = $('Machine State').first().json;\nconst closed = new Set(s.closeWo.map(c => c.wo_id));\nreturn s.assets.filter(a => (a.risk === 'critical' || a.risk === 'warning') && (!a.open_wo || closed.has(a.open_wo)))\n  .map(a => ({ json: { asset_id: a.asset_id, trigger: `${a.risk === 'critical' ? 'Critical' : 'Warning'}: vibration ${a.vib} mm/s (zone ${a.zone}), health ${a.health}/100${a.rul_days !== '' ? ', about ' + a.rul_days + ' days to zone D' : ''}, trend ${a.trend}.`, source: s.via } }));"
    },
-   "id": "86503cfa-e25a-4068-a5d2-a26c162d9ba0",
+   "id": "40e847b9-651b-494b-94b0-cbc794fef561",
    "name": "Needs a Work Order?",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -488,7 +488,7 @@
      "waitForSubWorkflow": true
     }
    },
-   "id": "0e626488-2891-4b3d-a85e-ac1a48dc8924",
+   "id": "fe8f6ea1-c805-4503-8274-c9e810d60b12",
    "name": "Create Work Order",
    "type": "n8n-nodes-base.executeWorkflow",
    "typeVersion": 1.3,
@@ -501,7 +501,7 @@
    "parameters": {
     "jsCode": "return $('Machine State').first().json.closeWo.map(c => ({ json: c }));"
    },
-   "id": "bc6aef56-d58c-4446-9ad5-53170d9d6dee",
+   "id": "5671962e-8791-4f68-bcdd-ce0ce2f698d0",
    "name": "Auto-closed Orders",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -536,7 +536,7 @@
     },
     "options": {}
    },
-   "id": "e5c7adaa-2f4f-4350-8451-2cecd6ee5f0d",
+   "id": "5aa25a68-f735-47dd-8c77-961180f3056e",
    "name": "Close Old Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
