@@ -13,7 +13,7 @@
      ]
     }
    },
-   "id": "59a0bcf8-3e66-456e-9dfa-82206e988f18",
+   "id": "e61062d9-0700-4c4e-93b3-1d2c46ca258c",
    "name": "Every Morning 05:45",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.3,
@@ -36,7 +36,7 @@
     },
     "options": {}
    },
-   "id": "70faf3b4-d970-4002-b87a-c8e596e64793",
+   "id": "185cd3b8-78fa-4134-95ad-3deb574fe7e3",
    "name": "Brief Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -69,7 +69,7 @@
     },
     "options": {}
    },
-   "id": "a06e5d42-51f6-4129-b2f3-99ca7135b975",
+   "id": "6007208d-c887-4c72-9b82-77f4d39ed936",
    "name": "Brief Work Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -102,7 +102,7 @@
     },
     "options": {}
    },
-   "id": "bf125a91-a563-4716-af44-710524518cec",
+   "id": "301ce7a3-7083-4c81-9c08-05cb5abaf372",
    "name": "Brief Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -125,7 +125,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Brief Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// Before the first shift: every machine's health, what is at risk, and today's open jobs.\nconst A = $('Brief Assets').all().map(i => i.json).filter(a => a.asset_id && a.asset_id !== 'DP-1');\nconst W = $('Brief Work Orders').all().map(i => i.json).filter(w => w.wo_id && ['open', 'in_progress'].includes(w.status) && w.source !== 'website');\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst c = { ok: '#2A9D8F', warning: '#F26B1D', critical: '#D62828' };\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:680px\"><h2>🏭 Shift briefing · ${esc(S.plant_name)}</h2><table style=\"border-collapse:collapse;width:100%\">` +\n  A.sort((x, y) => Number(x.health) - Number(y.health)).map(a => `<tr><td style=\"padding:6px;border-bottom:1px solid #eee\"><b>${esc(a.name)}</b><br><small>${esc(a.asset_id)} · ${esc(a.status)}</small></td><td style=\"padding:6px;border-bottom:1px solid #eee;color:${c[a.risk] || '#555'}\"><b>${esc(a.health)}/100</b> · zone ${esc(a.zone)}</td><td style=\"padding:6px;border-bottom:1px solid #eee\">${esc(a.vib)} mm/s · ${esc(a.temp)} °C${a.rul_days !== '' ? '<br><small>~' + esc(a.rul_days) + ' days to zone D</small>' : ''}</td></tr>`).join('') +\n  `</table><h3>Open work orders (${W.length})</h3>` + (W.map(w => `<p><b>${esc(w.priority)}</b> ${esc(w.asset)} · ${esc(w.failure_mode)} · ${esc(w.assigned_to)} · due ${esc(w.due)}</p>`).join('') || '<p>None.</p>') + '</div>';\nconst risky = A.filter(a => a.risk !== 'ok');\nreturn [{ json: { html, to: S.planner_email, chat: S.telegram_chat_id || '', tg: `🏭 <b>Shift briefing</b>\\n${risky.length ? risky.map(a => (a.risk === 'critical' ? '🔴 ' : '🟠 ') + esc(a.name) + ' ' + a.health + '/100').join('\\n') : '🟢 All machines healthy'}\\n🛠️ ${W.length} open work orders` } }];"
    },
-   "id": "02504952-7249-4369-ad9a-0b65d2575e65",
+   "id": "8b90df94-e438-4718-a9fe-724e55bc38b2",
    "name": "Shift Briefing",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -144,7 +144,7 @@
      "appendAttribution": false
     }
    },
-   "id": "29cb2e75-41f1-4f88-aa15-db9a0aff3f5a",
+   "id": "ea7e198e-b326-4521-8a9d-758efc184e08",
    "name": "Email Briefing",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -170,7 +170,7 @@
      },
      "conditions": [
       {
-       "id": "64dbdce8-cded-49c6-af4d-b9ddec10aa48",
+       "id": "1ab8d75e-ec80-4b1e-8fac-6a43803f3c8b",
        "leftValue": "={{ !!$('Shift Briefing').first().json.chat }}",
        "rightValue": "",
        "operator": {
@@ -184,7 +184,7 @@
     },
     "options": {}
    },
-   "id": "be6d01c9-2fa0-4a6f-a65d-290d4be5a924",
+   "id": "bbd1b70a-1ef1-4800-8033-636b5c47686a",
    "name": "Telegram Set?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -202,7 +202,7 @@
      "parse_mode": "HTML"
     }
    },
-   "id": "12c64069-03f3-40bf-9ab0-89d81f8c4247",
+   "id": "5fb71919-af90-4ac8-825f-30b6621858fe",
    "name": "Briefing on Telegram",
    "type": "n8n-nodes-base.telegram",
    "typeVersion": 1.2,
@@ -232,7 +232,7 @@
      ]
     }
    },
-   "id": "c51af8d4-6ca0-4ade-a008-4f7d2c74521e",
+   "id": "2fbe6cdc-f743-45d4-aa63-1983ee8bc390",
    "name": "Sunday 08:30",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.3,
@@ -255,7 +255,7 @@
     },
     "options": {}
    },
-   "id": "f9d0fa72-5f83-4d22-acb6-46cf58aa6847",
+   "id": "b4a69561-c59e-4644-b02b-16a137638edc",
    "name": "KPI Work Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -288,7 +288,7 @@
     },
     "options": {}
    },
-   "id": "94080ab1-78da-4d4d-84f8-920abbdb5b64",
+   "id": "fc94216d-5899-4d19-b3f7-ccdeb994a917",
    "name": "KPI Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -321,7 +321,7 @@
     },
     "options": {}
    },
-   "id": "c7712e20-5b08-48a8-87be-52508061b007",
+   "id": "ecee6446-df32-4f91-a266-79d77a2855b3",
    "name": "KPI Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -344,7 +344,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('KPI Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// Maintenance KPIs for the week: planned share, MTTR, availability, and downtime cost avoided by catching faults early.\nconst from = $now.setZone('Africa/Cairo').minus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst W = $('KPI Work Orders').all().map(i => i.json).filter(w => w.wo_id && w.source !== 'website' && String(w.created_at) >= from);\nconst done = W.filter(w => w.status === 'done');\nconst mttr = done.length ? done.reduce((s, w) => s + num(w.downtime_min), 0) / done.length / 60 : 0;\nconst A = $('KPI Assets').all().map(i => i.json).filter(a => a.asset_id && a.asset_id !== 'DP-1');\nconst down = done.reduce((s, w) => s + num(w.downtime_min), 0) / 60, hours = A.reduce((s, a) => s + (a.duty === '24/7' ? 168 : 96), 0);\nconst avail = hours ? (1 - down / hours) * 100 : 100;\nconst avoided = W.reduce((s, w) => s + num(w.cost_avoided), 0);\nconst modes = W.reduce((m, w) => (m[w.failure_mode] = (m[w.failure_mode] || 0) + 1, m), {});\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:640px\"><h2>📈 Weekly maintenance KPIs · ${S.plant_name}</h2>\n<p><b>${W.length}</b> predictive work orders · <b>${done.length}</b> closed · MTTR <b>${mttr.toFixed(1)} h</b> · availability <b>${avail.toFixed(1)}%</b></p>\n<p>Downtime cost avoided by repairing before breakdown: <b>${avoided.toLocaleString('en')} EGP</b></p>\n<p>Failure modes: ${Object.entries(modes).map(([k, v]) => k + ' (' + v + ')').join(', ') || 'none'}</p></div>`;\nreturn [{ json: { html, to: S.planner_email } }];"
    },
-   "id": "c2d62457-718f-438f-a62a-4c82f5e047ae",
+   "id": "40507b6c-56ff-483d-8bc4-de81d3964dc6",
    "name": "Weekly KPIs",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -363,7 +363,7 @@
      "appendAttribution": false
     }
    },
-   "id": "ae6f85c9-dd55-4690-9806-fadfb6ee0632",
+   "id": "1a1439f5-393f-4d7f-ac30-fed7d7a65556",
    "name": "Email KPIs",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -380,7 +380,7 @@
   },
   {
    "parameters": {},
-   "id": "286d3daf-adcb-41f2-a1e6-64be19e77327",
+   "id": "e15b15cc-6d41-42e2-b583-9ef55dcbca2c",
    "name": "When Any Masna' Workflow Fails",
    "type": "n8n-nodes-base.errorTrigger",
    "typeVersion": 1,
@@ -393,7 +393,7 @@
    "parameters": {
     "jsCode": "const e = $json.execution || {}, wf = $json.workflow || {};\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), workflow: wf.name || '', node: e.lastNodeExecuted || '', message: String(e.error?.message || 'Unknown error').slice(0, 500) } }];"
    },
-   "id": "356ed542-d09c-427d-ae64-f6aee0f0a961",
+   "id": "d0101477-19b0-4ec9-81d4-e87069c33712",
    "name": "Error Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -427,7 +427,7 @@
      "useAppend": true
     }
    },
-   "id": "8c1c0ae2-ba62-41e8-b31b-044d9a651684",
+   "id": "34f4276c-0a2a-491b-91c9-308af24e8938",
    "name": "Log Error",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -458,7 +458,7 @@
     },
     "options": {}
    },
-   "id": "4030ebc3-2db2-4f56-8c3f-9daba686c799",
+   "id": "55a2d3d7-284b-4149-abfb-eaafa235b45d",
    "name": "Alert Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -487,7 +487,7 @@
      "appendAttribution": false
     }
    },
-   "id": "e1d8860b-d650-4d95-9f4f-fbeda7343907",
+   "id": "2dfbaa11-9a7a-4086-be11-23f8e7d01db2",
    "name": "Email Error",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
