@@ -8,7 +8,7 @@
     "responseMode": "responseNode",
     "options": {}
    },
-   "id": "b0aa820e-cd1e-4a67-9865-64afbcbbb6d5",
+   "id": "35755a11-2329-42ff-8890-b3904485d22b",
    "name": "Tech Page",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -16,7 +16,7 @@
     0,
     0
    ],
-   "webhookId": "43782772-b585-4ad8-adf8-9e6426e4da25"
+   "webhookId": "e160df52-72ce-4240-9e2d-5cb749fb4439"
   },
   {
    "parameters": {
@@ -32,7 +32,7 @@
     },
     "options": {}
    },
-   "id": "941e85cd-4dd0-4dfc-bb92-b01d3b8352f0",
+   "id": "181dcaa4-da60-434f-bb4f-7421bf850c1e",
    "name": "Read Technicians",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -47,8 +47,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -65,7 +65,7 @@
     },
     "options": {}
    },
-   "id": "d035bd09-2455-47c5-ac56-db78ba77ad48",
+   "id": "85dcacd3-182f-4a5c-9580-79b9ca8908d9",
    "name": "Read Work Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -80,8 +80,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -98,7 +98,7 @@
     },
     "options": {}
    },
-   "id": "8ef0d60d-7b2e-4899-8c80-d7153476e742",
+   "id": "cb6abe47-52ae-4fef-8845-d5805b2b8af9",
    "name": "Read Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -113,8 +113,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -131,7 +131,7 @@
     },
     "options": {}
    },
-   "id": "788703ff-be5e-4df6-81bf-dbeb9eab5707",
+   "id": "ebfe7035-75c0-4e1a-80b9-e572bef92109",
    "name": "Read Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -146,15 +146,15 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst shell = (title, body) => `<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>${title}</title>\n<style>body{margin:0;font-family:Arial,sans-serif;background:#E9ECEF;color:#0E1A24}header{background:#0E1A24;color:#fff;padding:16px 18px}header small{color:#7FD3D9;letter-spacing:.14em;font-size:11px}header h1{margin:4px 0 0;font-size:22px}\nmain{padding:14px;max-width:640px;margin:0 auto}.wo{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;border-left:6px solid #0E7C86}.P1{border-color:#D62828}.P2{border-color:#F26B1D}\n.wo h2{margin:0 0 4px;font-size:18px}.m{color:#5A6772;font-size:13px}ol{padding-left:20px;font-size:14px}li{margin:5px 0}.pill{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#E3F3F4;color:#0E7C86}\ndetails{margin-top:10px;background:#F4F6F7;border-radius:8px;padding:10px}summary{font-weight:700;cursor:pointer}label{display:block;font-size:13px;margin:8px 0 4px}input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #C9D1D6;border-radius:8px;font:15px Arial}\nbutton{width:100%;margin-top:10px;padding:13px;border:0;border-radius:8px;background:#0E7C86;color:#fff;font:700 16px Arial}.go{background:#F26B1D}.msg{background:#E3F3F4;padding:12px;border-radius:8px;margin-bottom:12px}.empty{text-align:center;color:#5A6772;padding:40px 10px}</style></head>\n<body><header><small>مصنع · MASNA' MAINTENANCE</small><h1>${title}</h1></header><main>${body}</main></body></html>`;\n\n// The technician's phone page: their open work orders, steps, parts, and Start / Complete forms.\nconst q = $('Tech Page').first().json.query || {};\nconst t = $('Read Technicians').all().map(i => i.json).find(x => x.tech_id === q.t && x.token && x.token === q.k);\nif (!t) return [{ json: { html: shell('Link not valid', '<p class=\"empty\">This link is not valid. Ask the planner for your work-order link.</p>') } }];\nconst assets = Object.fromEntries($('Read Assets').all().map(i => [i.json.asset_id, i.json]));\nconst mine = $('Read Work Orders').all().map(i => i.json).filter(w => w.wo_id && w.assigned_to === t.tech_id && ['open', 'in_progress'].includes(w.status)).sort((a, b) => a.priority < b.priority ? -1 : 1);\nconst base = String(S.n8n_base || '').replace(/\\/?$/, '/');\nconst hidden = w => `<input type=\"hidden\" name=\"t\" value=\"${esc(t.tech_id)}\"><input type=\"hidden\" name=\"k\" value=\"${esc(q.k)}\"><input type=\"hidden\" name=\"w\" value=\"${esc(w.wo_id)}\">`;\nconst card = w => { const a = assets[w.asset_id] || {}; return `<div class=\"wo ${esc(w.priority)}\"><span class=\"pill\">${esc(w.priority)} · ${esc(w.status.replace('_', ' '))}</span><h2>${esc(w.asset)} · ${esc(w.asset_id)}</h2>\n<div class=\"m\">${esc(w.failure_mode)} (AI ${esc(w.confidence)}%) · due ${esc(w.due)} · ~${esc(w.est_hours)} h<br>Now: ${esc(a.vib)} mm/s zone ${esc(a.zone)} · ${esc(a.temp)} °C · health ${esc(a.health)}/100</div>\n<p style=\"font-size:14px\">${esc(w.explanation)}</p><ol>${String(w.steps).split(' | ').map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class=\"m\"><b>Parts:</b> ${esc(w.parts || 'none')} · ⚠️ ${esc(w.safety)}</div>\n${w.status === 'open' ? `<form method=\"post\" action=\"${base}webhook/masna-wo\">${hidden(w)}<input type=\"hidden\" name=\"action\" value=\"start\"><button class=\"go\">▶ Start job</button></form>` : ''}\n<details ${w.status === 'in_progress' ? 'open' : ''}><summary>✅ Complete</summary><form method=\"post\" action=\"${base}webhook/masna-wo\">${hidden(w)}<input type=\"hidden\" name=\"action\" value=\"complete\">\n<label>What did you find?</label><select name=\"root\"><option>Confirmed: ${esc(w.failure_mode)}</option><option>Different cause (write below)</option><option>Nothing found</option></select>\n<label>Parts used (as planned unless you change it)</label><input name=\"parts\" value=\"${esc(w.parts)}\"><label>Downtime (minutes)</label><input name=\"downtime\" type=\"number\" min=\"0\" max=\"2880\" value=\"${Math.round(Number(w.est_hours) * 60) || 60}\">\n<label>Notes</label><textarea name=\"notes\" rows=\"2\"></textarea><button>Close work order</button></form></details></div>`; };\nconst msg = q.m ? `<div class=\"msg\">${esc(String(q.m).slice(0, 200))}</div>` : '';\nreturn [{ json: { html: shell(esc(t.name) + ' · ' + mine.length + ' job' + (mine.length === 1 ? '' : 's'), msg + (mine.map(card).join('') || '<p class=\"empty\">No open work orders. 🎉</p>')) } }];"
    },
-   "id": "583cec37-966b-4d7b-a167-c48ad6bf5190",
+   "id": "0d615ec7-7773-4657-8fbd-6048b7ada671",
    "name": "Build Tech Page",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -182,7 +182,7 @@
      }
     }
    },
-   "id": "f1b1bac9-9afc-4c20-af5e-a4e047371162",
+   "id": "47609d00-8e67-4572-ad0b-a4d001b66c8e",
    "name": "Show Tech Page",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -198,7 +198,7 @@
     "responseMode": "responseNode",
     "options": {}
    },
-   "id": "95c7b341-9b93-4100-8f61-4205439765de",
+   "id": "4fa7154c-e0ee-4324-90d5-83c8f68afc89",
    "name": "Work Order Update",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -206,7 +206,7 @@
     0,
     320
    ],
-   "webhookId": "3e666228-2778-4aff-a5eb-00eef687b9f6"
+   "webhookId": "ee9d3c16-699f-40ea-af73-f337fd9df8fb"
   },
   {
    "parameters": {
@@ -222,7 +222,7 @@
     },
     "options": {}
    },
-   "id": "52c8c42d-27d5-4837-9964-6feda10f24c7",
+   "id": "014d243c-57eb-4b62-9caa-a3bf0c25831f",
    "name": "Find Technician",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -237,8 +237,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -255,7 +255,7 @@
     },
     "options": {}
    },
-   "id": "b431ca05-7b3f-47b1-ab5d-02aee4972032",
+   "id": "421ed581-7ece-4dba-9169-a171a8086b4d",
    "name": "Find Work Order",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -270,8 +270,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -288,7 +288,7 @@
     },
     "options": {}
    },
-   "id": "b729955c-a287-45ff-aabd-2c0544b65fb3",
+   "id": "5dc59ddf-2d6d-40f5-9ed0-f2d80da6d0ab",
    "name": "Find Parts",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -303,8 +303,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -321,7 +321,7 @@
     },
     "options": {}
    },
-   "id": "f8f8d8d7-3afc-4053-b3f5-813974fbfac5",
+   "id": "04ad241c-2f43-4edb-9603-c433777a9879",
    "name": "Update Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -336,15 +336,15 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Update Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// Checks the technician's token and that the job is theirs, then prepares the status, the stock changes and the machine reset.\nconst b = $('Work Order Update').first().json.body || {};\nconst t = $('Find Technician').all().map(i => i.json).find(x => x.tech_id === b.t && x.token && x.token === b.k);\nconst w = $('Find Work Order').all().map(i => i.json).find(x => x.wo_id === b.w);\nconst base = String(S.n8n_base || '').replace(/\\/?$/, '/'), back = m => `${base}webhook/masna-tech?t=${encodeURIComponent(b.t || '')}&k=${encodeURIComponent(b.k || '')}&m=${encodeURIComponent(m)}`;\nif (!t || !w || w.assigned_to !== t.tech_id || !['open', 'in_progress'].includes(w.status)) return [{ json: { ok: false, url: back('That work order could not be updated.') } }];\nconst now = $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm');\nif (b.action === 'start') return [{ json: { ok: true, kind: 'start', wo: { wo_id: w.wo_id, status: 'in_progress', started_at: now }, url: back(`▶ ${w.wo_id} started at ${now}. Stay safe: lock out first.`) } }];\nconst used = String(b.parts || '').split(',').map(s => s.trim()).filter(Boolean).map(s => { const m = s.match(/^([A-Z0-9-]+)\\s*x?\\s*(\\d+)?$/i); return m ? { part_no: m[1].toUpperCase(), qty: Number(m[2] || 1) } : null; }).filter(Boolean);\nconst stock = Object.fromEntries($('Find Parts').all().map(i => [i.json.part_no, i.json]));\nconst partRows = used.filter(u => stock[u.part_no]).map(u => ({ part_no: u.part_no, stock: Math.max(0, num(stock[u.part_no].stock) - u.qty) }));\nconst low = partRows.filter(p => p.stock <= num(stock[p.part_no].min_stock)).map(p => ({ ...stock[p.part_no], stock: p.stock }));\nreturn [{ json: { ok: true, kind: 'complete', wo: { wo_id: w.wo_id, status: 'done', completed_at: now, started_at: w.started_at || now, root_cause: String(b.root || '').slice(0, 120), notes: (String(w.notes || '') + ' · ' + String(b.notes || '')).slice(0, 600),\n  parts_used: used.map(u => u.part_no + ' x' + u.qty).join(', '), downtime_min: Math.max(0, Math.min(2880, Math.round(num(b.downtime, 60)))) },\n  asset: { asset_id: w.asset_id, fault: 'none', wear: 0.02, wear_rate: 0.0004, status: 'running', open_wo: '', last_maintenance: now.slice(0, 10), vib_hist: '', temp_hist: '' },\n  partRows, low, to: S.planner_email, url: back(`✅ ${w.wo_id} closed. ${w.asset} is back in service and will be watched for the next hours.`) } }];"
    },
-   "id": "5a9b473c-a2c5-4064-bedd-af63454b8136",
+   "id": "c146e8a7-70fe-4253-bbc5-c21d648af499",
    "name": "Check Update",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -364,7 +364,7 @@
      },
      "conditions": [
       {
-       "id": "233d3223-8831-4a97-a6bf-68f327087d99",
+       "id": "eb8e131d-5410-4c2b-a86b-e68aadd1e902",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -378,7 +378,7 @@
     },
     "options": {}
    },
-   "id": "32b111a1-73dd-4f8b-b59d-255a32da7020",
+   "id": "86360dc9-2ea4-4e80-aa76-f77926f65a7a",
    "name": "Allowed?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -391,7 +391,7 @@
    "parameters": {
     "jsCode": "return [{ json: $('Check Update').first().json.wo }];"
    },
-   "id": "0cea1252-7436-4b4a-84e4-6a4dbb70597d",
+   "id": "1ea8dc84-9ef7-47e1-a95e-0cdcef01b412",
    "name": "Work Order Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -425,7 +425,7 @@
     },
     "options": {}
    },
-   "id": "aeccb950-0afd-4355-9fe1-18aa91aede35",
+   "id": "604f43b2-7c1d-40d3-92be-1ed85fbcde90",
    "name": "Update Work Order",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -439,8 +439,8 @@
     }
    },
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000
+   "maxTries": 5,
+   "waitBetweenTries": 5000
   },
   {
    "parameters": {
@@ -453,7 +453,7 @@
      },
      "conditions": [
       {
-       "id": "fcfc171b-3b3a-493b-8665-bc06bc63943a",
+       "id": "3a8f9824-2556-43a6-a4ea-40f13ca8e3fb",
        "leftValue": "={{ $('Check Update').first().json.kind === 'complete' }}",
        "rightValue": "",
        "operator": {
@@ -467,7 +467,7 @@
     },
     "options": {}
    },
-   "id": "4a443784-43ff-4633-8d74-70643e05ada8",
+   "id": "6d2488ad-864b-4b26-a77a-f5e272e98ff2",
    "name": "Completed?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -480,7 +480,7 @@
    "parameters": {
     "jsCode": "// The machine was repaired: wear and fault are reset, and its trend starts fresh.\nreturn [{ json: $('Check Update').first().json.asset }];"
    },
-   "id": "fec82f4b-02ec-415f-98c6-5171b45a6ff6",
+   "id": "387261c1-6238-4e52-be16-8ecbe2c0c660",
    "name": "Asset Reset",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -514,7 +514,7 @@
     },
     "options": {}
    },
-   "id": "a50b5526-98b0-4637-80f3-86710399cabf",
+   "id": "476b7b76-3b67-4dcf-9c5d-a8204cc15af3",
    "name": "Reset Asset",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -528,14 +528,14 @@
     }
    },
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000
+   "maxTries": 5,
+   "waitBetweenTries": 5000
   },
   {
    "parameters": {
     "jsCode": "const p = $('Check Update').first().json.partRows;\nreturn p.length ? p.map(r => ({ json: r })) : [{ json: { part_no: '__none__' } }];"
    },
-   "id": "cd2f10f2-a50d-47ab-8acd-f8b14648a846",
+   "id": "a706ce4c-3d3e-4b60-9e09-22f7e94569be",
    "name": "Stock Changes",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -555,7 +555,7 @@
      },
      "conditions": [
       {
-       "id": "a6ef16fa-deef-4665-b47c-5b22fbf5f73c",
+       "id": "870b1602-ad19-481e-8583-753f044d706e",
        "leftValue": "={{ $json.part_no !== '__none__' }}",
        "rightValue": "",
        "operator": {
@@ -569,7 +569,7 @@
     },
     "options": {}
    },
-   "id": "b08458ba-cf79-42eb-8706-9324e84da251",
+   "id": "c2e0761f-5858-4122-9b34-4b15a045bc12",
    "name": "Parts Used?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -603,7 +603,7 @@
     },
     "options": {}
    },
-   "id": "cd69f9dd-295c-4d4c-a8b2-0751cd232ec8",
+   "id": "6af39439-7bdd-496b-98b1-efb2c36b8313",
    "name": "Update Stock",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -617,8 +617,8 @@
     }
    },
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000
+   "maxTries": 5,
+   "waitBetweenTries": 5000
   },
   {
    "parameters": {
@@ -631,7 +631,7 @@
      },
      "conditions": [
       {
-       "id": "ddb3d5ab-112f-4996-9e7d-aaede2dfaec0",
+       "id": "a14327b6-0b4b-482e-8db2-3e20fe8f856f",
        "leftValue": "={{ $('Check Update').first().json.low.length > 0 }}",
        "rightValue": "",
        "operator": {
@@ -645,7 +645,7 @@
     },
     "options": {}
    },
-   "id": "8df02e87-6547-4a97-96b5-20742091fd2b",
+   "id": "4e93115c-f11e-450b-956b-4c3562a19861",
    "name": "Low Stock?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -664,7 +664,7 @@
      "appendAttribution": false
     }
    },
-   "id": "a2d29fb1-e6ce-41b9-802c-8e03df427638",
+   "id": "0ef24a9d-9eee-4225-9bfe-31e65e7fcdc2",
    "name": "Email Reorder",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -684,7 +684,7 @@
    "parameters": {
     "jsCode": "return [{ json: { url: $('Check Update').first().json.url } }];"
    },
-   "id": "6717a5eb-9a89-424e-b65a-ba1b4c1b8bca",
+   "id": "6b4330a5-1f82-4767-a596-9790eaaa9318",
    "name": "Back To Jobs",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -700,7 +700,7 @@
     "redirectURL": "={{ $json.url }}",
     "options": {}
    },
-   "id": "140c42e7-d0d8-4ad1-b9cd-b8879ba51b17",
+   "id": "55818c24-275e-4321-ab6d-27df50e35bf5",
    "name": "Return To Jobs",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -715,7 +715,7 @@
     "redirectURL": "={{ $json.url }}",
     "options": {}
    },
-   "id": "68786687-3404-427b-8869-63165518ee0c",
+   "id": "ec9ee5d6-956d-41f2-920d-f902e1881e1b",
    "name": "Return With Problem",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
