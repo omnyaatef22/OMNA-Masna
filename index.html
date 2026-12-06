@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masna' · Predictive maintenance</title>
+<meta name="description" content="Masna' (مصنع) is an n8n predictive-maintenance desk: vibration telemetry, ISO 10816 zones, remaining-life trends, AI work orders from vibration signatures, and a technician phone app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Noto+Kufi+Arabic:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--con:#E4E8EB;--con2:#D5DBDF;--panel:#FFFFFF;--ink:#0E1A24;--ink2:#40505C;--muted:#71808B;--line:#C9D1D6;--teal:#0E7C86;--teal2:#7FD3D9;--orange:#F26B1D;--zA:#2A9D8F;--zB:#8AB17D;--zC:#F4A261;--zD:#D62828;
+--head:'Chakra Petch',system-ui,sans-serif;--sans:'IBM Plex Sans',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;--ar:'Noto Kufi Arabic',sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--con);color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;
+background-image:linear-gradient(rgba(14,26,36,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(14,26,36,.045) 1px,transparent 1px);background-size:32px 32px}
+a{color:var(--teal)}
+.wrap{max-width:1220px;margin:0 auto;padding:0 24px}
+.kick{font:500 .72rem/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+h1,h2,h3{font-family:var(--head);font-weight:700;margin:0;line-height:1.02;letter-spacing:-.005em}
+h2{font-size:clamp(2rem,4vw,3rem);text-transform:uppercase}
+h2 .o{color:var(--orange)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:4px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font:600 .9rem/1 var(--head);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--ink);color:#fff} .btn.main{background:var(--orange);border-color:var(--orange);color:#fff} .btn.main:hover{background:var(--ink);border-color:var(--ink)}
+.btn:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+nav{position:sticky;top:0;z-index:50;background:var(--ink);color:#fff}
+nav .wrap{display:flex;align-items:center;gap:22px;height:58px}
+.logo{display:flex;align-items:center;gap:10px;font:700 1.2rem/1 var(--head);color:#fff;text-decoration:none;letter-spacing:.04em}
+.logo i{display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--orange);border-radius:50%;font:600 .8rem/1 var(--ar);font-style:normal;color:var(--orange)}
+nav .links{display:flex;gap:20px;margin-left:auto} nav .links a{color:#B9C6CF;text-decoration:none;font:500 .82rem var(--head);letter-spacing:.08em;text-transform:uppercase} nav .links a:hover{color:#fff}
+.live{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:3px;border:1px solid #2C3D4A;font:500 .72rem/1 var(--mono);color:#B9C6CF;white-space:nowrap}
+.live i{width:8px;height:8px;border-radius:50%;background:#71808B}
+.live.on{color:var(--teal2)} .live.on i{background:#3CE0A0;box-shadow:0 0 8px #3CE0A0}
+.live.off{color:#FFC08A} .live.off i{background:var(--orange)}
+@media(max-width:860px){nav .links{display:none}nav .live{margin-left:auto}}
+.hazard{height:8px;background:repeating-linear-gradient(-45deg,var(--orange) 0 14px,var(--ink) 14px 28px)}
+.hero{padding:58px 0 34px}
+.hero .g{display:grid;grid-template-columns:1.15fr 1fr;gap:46px;align-items:end}
+.hero h1{font-size:clamp(3.2rem,7.6vw,6.4rem);text-transform:uppercase;margin-top:16px}
+.hero h1 .ar{font:600 .45em/1 var(--ar);color:var(--orange);margin-left:12px}
+.hero p.lead{font-size:1.12rem;color:var(--ink2);max-width:54ch;margin:20px 0 26px}
+.hero .ctas{display:flex;gap:10px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--ink);border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.kpis div{background:var(--panel);padding:18px}
+.kpis small{display:block;font:500 .66rem/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.kpis b{display:block;font:700 2.3rem/1.1 var(--head);margin-top:8px}
+.kpis span{font-size:.8rem;color:var(--ink2)}
+@media(max-width:900px){.hero .g{grid-template-columns:1fr}}
+section{padding:64px 0;border-top:2px solid var(--ink)}
+.shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px 40px;margin-bottom:26px}
+.shead p{color:var(--ink2);max-width:58ch;margin:0}
+/* floor */
+.floor{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+.plan{background:#1A2833;border-radius:6px;padding:12px;border:2px solid var(--ink)}
+.plan svg{display:block;width:100%;height:auto}
+.mach{cursor:pointer}
+.mach .ring{fill:none;stroke-width:2;opacity:.8}
+.mach.crit .ring{animation:pulse 1.4s infinite} .mach.warn .ring{animation:pulse 2.4s infinite}
+@keyframes pulse{0%{r:20;opacity:.9}100%{r:42;opacity:0}}
+.mach text{font:600 12px var(--head);fill:#E9F1F5;letter-spacing:.06em} .mach text.s{font:500 10px var(--mono);fill:#9FB2BF}
+.mach.sel .core{stroke:#fff;stroke-width:3}
+.panel{background:var(--panel);border:2px solid var(--ink);border-radius:6px;padding:20px}
+.det h3{font-size:1.7rem;text-transform:uppercase}
+.det .sub{color:var(--muted);font-size:.88rem;margin-top:4px}
+.tag{display:inline-block;padding:4px 9px;border-radius:3px;font:700 .68rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.r-ok{background:#DDF1EE;color:#1F7268} .r-warning{background:#FDEBD9;color:#B4520E} .r-critical{background:var(--zD);color:#fff}
+.s-open{background:#FDEBD9;color:#B4520E} .s-in_progress{background:#DCEFF1;color:var(--teal)} .s-done{background:#DDF1EE;color:#1F7268}
+.p-P1{background:var(--zD);color:#fff}.p-P2{background:var(--orange);color:#fff}.p-P3{background:#E4E8EB;color:var(--ink)}
+.zonebar{position:relative;height:26px;margin:22px 0 8px;display:grid;grid-template-columns:1.4fr 1.4fr 1.7fr 1.5fr;border-radius:3px;overflow:hidden}
+.zonebar span{display:flex;align-items:center;justify-content:center;font:700 .7rem var(--mono);color:#fff}
+.zonebar i{position:absolute;top:-8px;bottom:-8px;width:3px;background:var(--ink);box-shadow:0 0 0 2px #fff;transition:left .8s}
+.zonebar i::after{content:attr(data-v);position:absolute;top:-20px;left:50%;transform:translateX(-50%);font:700 .74rem var(--mono);white-space:nowrap}
+.zl{display:flex;justify-content:space-between;font:400 .66rem var(--mono);color:var(--muted)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.grid3 div{background:var(--con);border-radius:4px;padding:10px 12px}
+.grid3 small{display:block;font:500 .62rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.grid3 b{font:700 1.25rem var(--head)} .grid3 em{font-style:normal;font:400 .74rem var(--mono);color:var(--muted)}
+.spec{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:end;height:110px;padding:6px 10px 0;border-bottom:2px solid var(--ink);margin-top:8px}
+.spec div{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:6px}
+.spec .b{width:26px;background:var(--teal);border-radius:2px 2px 0 0;transition:height .8s}
+.spec .n{width:26px;background:var(--con2);border-radius:2px 2px 0 0}
+.spec span{position:absolute;bottom:-22px;font:600 .7rem var(--mono)}
+.trend{margin-top:34px}
+.trend svg{display:block;width:100%;height:150px;background:var(--con);border-radius:4px}
+.trend .lbl{display:flex;justify-content:space-between;font:400 .68rem var(--mono);color:var(--muted);margin-top:4px}
+@media(max-width:900px){.floor{grid-template-columns:1fr}}
+/* lab */
+.lab{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px}
+.faults{display:flex;flex-direction:column;gap:8px}
+.fault{display:flex;align-items:center;gap:12px;padding:12px 14px;border:2px solid var(--line);border-radius:4px;background:var(--panel);cursor:pointer;font:600 .95rem var(--head);text-align:left;color:var(--ink);letter-spacing:.03em}
+.fault:hover{border-color:var(--orange)} .fault small{display:block;font:400 .78rem var(--sans);color:var(--muted);letter-spacing:0}
+.fault i{font-style:normal;width:34px;height:34px;display:grid;place-items:center;border-radius:4px;background:var(--con);font:700 .7rem var(--mono)}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--panel);border:2px solid var(--ink);border-radius:6px;padding:18px}
+.card h4{margin:6px 0 4px;font:700 1.45rem var(--head);text-transform:uppercase}
+.verdict{margin-top:14px;padding:14px 16px;border-radius:6px;font:600 1rem var(--head);letter-spacing:.03em;display:none}
+.verdict.show{display:block} .verdict.yes{background:#DDF1EE;color:#1F7268} .verdict.no{background:#FDEBD9;color:#B4520E}
+.steps{margin:10px 0 0;padding-left:20px;font-size:.88rem} .steps li{margin:3px 0}
+.err{color:var(--zD);font-size:.9rem;margin:10px 0 0;min-height:1.2em}
+.small{font-size:.84rem;color:var(--muted)}
+.wait{display:none;align-items:center;gap:10px;font:500 .85rem var(--mono);color:var(--ink2);margin-top:10px}.wait.show{display:flex}
+.wait i{width:14px;height:14px;border:3px solid var(--con2);border-top-color:var(--orange);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.lab{grid-template-columns:1fr}.duel{grid-template-columns:1fr}}
+/* work orders */
+.wos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.wo{background:var(--panel);border:2px solid var(--ink);border-left:8px solid var(--teal);border-radius:6px;padding:14px 16px}
+.wo.P1{border-left-color:var(--zD)} .wo.P2{border-left-color:var(--orange)}
+.wo b{font:700 1.05rem var(--head);text-transform:uppercase} .wo p{font-size:.84rem;color:var(--ink2);margin:6px 0}
+.wo .m{font:400 .72rem var(--mono);color:var(--muted)}
+@media(max-width:900px){.wos{grid-template-columns:1fr}}
+.ask{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+textarea{width:100%;min-height:100px;padding:12px;border:2px solid var(--line);border-radius:4px;font:400 .95rem var(--sans);resize:vertical}
+textarea:focus{border-color:var(--teal);outline:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{padding:7px 11px;border:1px solid var(--line);border-radius:3px;background:var(--panel);font:500 .84rem var(--sans);cursor:pointer;color:var(--ink2)}
+.chip.ar{font-family:var(--ar);font-weight:600}
+.chip:hover{border-color:var(--teal);color:var(--teal)}
+.answer{white-space:pre-wrap;background:#0E1A24;color:#E9F1F5;border-radius:6px;padding:18px;font-size:.95rem;min-height:140px}
+.stock{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:6px}
+.stock li{display:flex;justify-content:space-between;background:var(--con);padding:8px 12px;border-radius:4px;font-size:.86rem}
+@media(max-width:900px){.ask{grid-template-columns:1fr}}
+/* how */
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.how div{background:var(--panel);border:2px solid var(--ink);border-radius:6px;padding:18px;position:relative}
+.how .n{font:500 .7rem var(--mono);color:var(--orange);letter-spacing:.1em}
+.how h3{font-size:1.35rem;margin:8px 0 6px;text-transform:uppercase}
+.how p{margin:0 0 30px;color:var(--ink2);font-size:.9rem}
+.how .c{position:absolute;left:18px;bottom:14px;font:400 .74rem var(--mono);color:var(--muted)}
+.how a{position:absolute;right:18px;bottom:12px;font:600 .84rem var(--head)}
+@media(max-width:900px){.how{grid-template-columns:1fr}}
+.xhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 30px;margin:54px 0 16px}
+.xhead h3{font-size:1.9rem;text-transform:uppercase}.xhead p{color:var(--ink2);max-width:56ch;font-size:.95rem;margin:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{padding:9px 14px;border-radius:3px;border:2px solid var(--ink);background:var(--panel);cursor:pointer;font:600 .8rem/1 var(--head);letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+.tab[aria-selected=true]{background:var(--ink);color:#fff}
+.explorer{display:grid;grid-template-columns:minmax(0,1fr) 320px;overflow:hidden;background:var(--panel);border:2px solid var(--ink);border-radius:6px}
+.canvas{overflow:auto;background-color:#1A2833;background-image:radial-gradient(#2C3D4A 1px,transparent 1.2px);background-size:20px 20px;min-height:440px;max-height:640px;border-right:2px solid var(--ink)}
+.canvas svg{display:block}
+.node{cursor:pointer} .node rect.box{fill:#22333F;stroke:#3B5060;stroke-width:1.2;transition:stroke .2s,fill .2s}
+.node:hover rect.box,.node.sel rect.box{stroke:var(--teal2);stroke-width:2}
+.node.run rect.box{stroke:var(--orange);stroke-width:2.5;fill:#3A2A1E}
+.node.dim{opacity:.3}
+.node text{fill:#E9F1F5;font:600 11.5px var(--sans)} .node text.ty{fill:#8CA0AD;font:400 9.5px var(--mono)} .node .gl{font:700 9px var(--mono)}
+.edge{fill:none;stroke:#4E6575;stroke-width:1.4;opacity:.8} .edge.run{stroke:var(--orange);opacity:1;stroke-width:2.2}
+.side{display:flex;flex-direction:column;min-width:0}
+.side .ctrl{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.side label{font:500 .7rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.side select{width:100%;padding:9px 10px;border-radius:3px;border:2px solid var(--line);background:#fff;font:inherit;font-size:.9rem}
+.side .r{display:flex;gap:8px}.side .r .btn{padding:10px 12px;font-size:.78rem}
+.log{list-style:none;margin:0;padding:10px 0;flex:1;overflow:auto;background:#0E1A24;color:#D9E3EA;font:400 .78rem/1.45 var(--mono);min-height:200px;max-height:460px}
+.log li{display:grid;grid-template-columns:14px 1fr;gap:8px;padding:3px 14px}
+.log li i{width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--orange)}
+.log li .k{color:#fff} .log li .v{color:#8CA0AD}
+.log .empty{display:block;color:#8CA0AD;padding:6px 14px}
+.inspect{padding:16px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);font-size:.9rem}
+.inspect .ey{font:500 .68rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+.inspect .nt{color:var(--ink2)}
+@media (max-width:900px){.explorer{grid-template-columns:1fr}.canvas{border-right:0;border-bottom:2px solid var(--ink)}}
+.why{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:50px}
+.why div{padding-top:14px;border-top:4px solid var(--orange)}
+.why b{font:700 1.2rem/1.2 var(--head);text-transform:uppercase} .why p{margin:8px 0 0;font-size:.92rem;color:var(--ink2)}
+@media(max-width:900px){.why{grid-template-columns:1fr}}
+footer{padding:40px 0 60px;border-top:2px solid var(--ink);font-size:.88rem;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="#top"><i>م</i>MASNA'</a>
+  <div class="links"><a href="#floor">Plant floor</a><a href="#lab">Break a pump</a><a href="#orders">Work orders</a><a href="#copilot">Copilot</a><a href="#workflows">Workflows</a></div>
+  <span class="live" id="live"><i></i><span>connecting…</span></span></div></nav>
+<div class="hazard"></div>
+<header class="hero" id="top"><div class="wrap g">
+  <div><span class="kick">OMNA Automation Studio · industry</span>
+    <h1>Masna'<span class="ar">مصنع</span><br>machines that warn you first</h1>
+    <p class="lead">A predictive-maintenance desk built in n8n. Every machine's vibration, temperature and current are read each hour, scored against ISO 10816, and trended to estimate the days left before failure. When a machine drifts, AI reads its vibration signature and writes the work order, with the steps, the parts in stock and the right technician. The technician works it from a phone page.</p>
+    <div class="ctas"><a class="btn main" href="#lab">Break the demo pump</a><a class="btn" href="#floor">See the plant</a></div></div>
+  <div class="kpis" aria-live="polite"><div><small>Machines at risk</small><b id="kRisk">—</b><span id="kRiskS"></span></div><div><small>Open work orders</small><b id="kOpen">—</b><span>real plant jobs</span></div>
+    <div><small>Downtime cost avoided</small><b id="kAvoid">—</b><span>EGP, repaired before breakdown</span></div><div><small>Parts at reorder level</small><b id="kLow">—</b><span id="kLowS"></span></div></div>
+</div></header>
+
+<section id="floor"><div class="wrap">
+  <div class="shead"><div><span class="kick">Masna' 1 · every hour · live from the Google Sheet</span><h2 style="margin-top:12px">The plant <span class="o">floor</span></h2></div>
+    <p>Pulsing rings mean a machine is drifting. Pick one to see where it sits on the ISO 10816 scale, how its spectrum compares to its healthy baseline, and its vibration trend projected forward. <span class="small" id="upd"></span></p></div>
+  <div class="floor"><div class="plan"><svg id="planSvg" viewBox="0 0 1000 640" role="img" aria-label="Plant floor plan"></svg></div><div class="panel det" id="det"><p class="small">Loading…</p></div></div>
+</div></section>
+
+<section id="lab"><div class="wrap">
+  <div class="shead"><div><span class="kick">Masna' 5 → 2 → 3 · end to end</span><h2 style="margin-top:12px">Break the <span class="o">demo pump</span></h2></div>
+    <p>Pick a fault for DP-1. Masna' fast-forwards 14 hours of wear, and the work-order engine diagnoses it from the readings alone, without being told what you broke. Then open the technician app, close the job, and the pump goes back in service.</p></div>
+  <div class="lab">
+    <div><div class="faults" id="faults"></div><div class="wait" id="labWait"><i></i><span>Wearing the pump down, then asking the AI…</span></div><p class="err" id="labErr" role="alert"></p></div>
+    <div><div class="duel"><div class="card" id="youCard"><span class="kick">What you broke</span><h4>—</h4><p class="small">Choose a fault on the left.</p></div>
+      <div class="card" id="aiCard"><span class="kick">What the AI concluded</span><h4>—</h4><p class="small">It sees only vibration bands, temperature, current and the trend.</p></div></div>
+      <div class="verdict" id="verdict"></div>
+      <p style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" id="techLink" href="https://zesty-charting-overflow.ngrok-free.dev/webhook/masna-tech?t=T-DEMO&k=demo-tech" target="_blank" rel="noopener">Open the technician app ↗</a><button class="btn" id="refresh" type="button">Refresh the plant</button></p></div>
+  </div>
+</div></section>
+
+<section id="orders"><div class="wrap">
+  <div class="shead"><div><span class="kick">Masna' 2 · AI work-order engine</span><h2 style="margin-top:12px">Work <span class="o">orders</span></h2></div>
+    <p>Each one is written from the machine's signature, checked against the stock list, prioritised by criticality and remaining life, and assigned by skill. Demo-pump jobs are marked as website jobs.</p></div>
+  <div class="wos" id="wos"></div>
+</div></section>
+
+<section id="copilot"><div class="wrap">
+  <div class="shead"><div><span class="kick">Masna' 5 · maintenance copilot</span><h2 style="margin-top:12px">Ask the <span class="o">copilot</span></h2></div>
+    <p>It sees every machine's live readings and the spare-parts list. Arabic or English. Safety first, always.</p></div>
+  <div class="ask"><div class="panel"><div class="chips" id="qchips"></div><textarea id="q" dir="auto" maxlength="500" placeholder="IM-2 sounds rougher than usual. What should I check first?"></textarea>
+    <p style="margin:12px 0 0"><button class="btn main" id="askBtn" type="button">Ask</button></p><p class="err" id="askErr" role="alert"></p>
+    <p class="kick" style="margin-top:18px">Parts at reorder level</p><ul class="stock" id="stock"></ul></div>
+    <div class="answer" id="answer" dir="auto">The answer appears here.</div></div>
+</div></section>
+
+<section id="workflows"><div class="wrap">
+  <div class="shead"><div><span class="kick">Six n8n workflows · 122 nodes</span><h2 style="margin-top:12px">How Masna' <span class="o">runs</span></h2></div>
+    <p>One Google Sheet holds the plant: Assets, Telemetry, WorkOrders, Parts, Technicians, Settings and Errors. Jobs go out by email and Telegram. No SMS.</p></div>
+  <div class="how">
+    <div><span class="n">MASNA' 1</span><h3>Machine telemetry</h3><p>Hourly readings from a device API or the wear model, ISO 10816 zones, a noise-aware trend fit, remaining life, and the trigger for new work orders.</p><span class="c">21 nodes</span><a href="masna-1-machine-telemetry.json" download>JSON ↓</a></div>
+    <div><span class="n">MASNA' 2</span><h3>AI work-order engine</h3><p>Rule-based signature screening plus Gemini: failure mode, steps, real parts, priority, due time, technician, cost avoided.</p><span class="c">21 nodes · sub-workflow</span><a href="masna-2-ai-work-order-engine.json" download>JSON ↓</a></div>
+    <div><span class="n">MASNA' 3</span><h3>Technician app</h3><p>A phone page per technician: start and close jobs, record root cause, parts and downtime. Stock updates and reorder alerts.</p><span class="c">27 nodes</span><a href="masna-3-technician-app.json" download>JSON ↓</a></div>
+    <div><span class="n">MASNA' 4</span><h3>Briefing &amp; KPIs</h3><p>A 05:45 shift briefing, Sunday KPIs (MTTR, availability, failure modes, cost avoided) and the error log.</p><span class="c">19 nodes</span><a href="masna-4-briefing-kpis-errors.json" download>JSON ↓</a></div>
+    <div><span class="n">MASNA' 5</span><h3>Website API</h3><p>The plant board, the demo-pump fault lab and the maintenance copilot behind this page.</p><span class="c">28 nodes</span><a href="masna-5-website-live-api.json" download>JSON ↓</a></div>
+    <div><span class="n">MASNA' 0</span><h3>Setup</h3><p>Run once: creates the sheet with seven machines, their baselines and 30 hours of history, spare parts and technicians.</p><span class="c">6 nodes</span><a href="masna-0-setup.json" download>JSON ↓</a></div>
+  </div>
+  <div class="xhead"><div><span class="kick">Watch a run</span><h3 style="margin-top:12px">The workflows, drawn from the live n8n files</h3></div>
+    <p>Pick a workflow and a starting trigger, then press Play to light up the path a run takes. Click any node to read what it does.</p></div>
+  <div class="tabs" role="tablist" id="wfTabs"></div>
+  <div class="explorer"><div class="canvas" id="canvas"><p class="small" style="padding:20px;color:#9FB2BF">Loading the workflows…</p></div>
+    <div class="side"><div class="ctrl"><label for="startSel">Start from</label><select id="startSel"></select><div class="r"><button class="btn main" id="play" type="button">Play run</button><a class="btn" id="dl" href="#" download>Download JSON</a></div></div>
+      <ol class="log" id="log"><li class="empty">Press Play to follow a run.</li></ol><div class="inspect" id="inspect"></div></div></div>
+  <div class="why">
+    <div><b>Repair on your schedule</b><p>A bearing caught in zone C is a 3-hour planned job. The same bearing in zone D is a seized compressor, a stopped plant, and a weekend of overtime.</p></div>
+    <div><b>Evidence before AI</b><p>Classic vibration rules screen the signature first; the AI weighs that evidence and must cite the numbers. We tested every fault: when the AI disagreed with physics, we fixed the evidence, not the story.</p></div>
+    <div><b>People close the loop</b><p>Technicians confirm the root cause and parts used. Stock, machine state and KPIs update from what really happened.</p></div>
+  </div>
+</div></section>
+<footer><div class="wrap"><span>Masna' · part of <a href="https://omnyaatef22.github.io/OMNA-Automation-Projects/">OMNA Automation Studio</a> · built with n8n by Omneya · sample plant, simulated sensors</span><span>Live features work while the OMNA n8n server is online.</span></div></footer>
+
+<script>
+const API = 'https://zesty-charting-overflow.ngrok-free.dev/webhook/';
+const H = { 'ngrok-skip-browser-warning': '1' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+let online = null, REC = null, P = null, SEL = 'AC-1';
+const rec = async () => REC || (REC = await fetch('recorded.json').then(r => r.json()));
+async function api(path, body, ms = 90000) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(API + path, body ? { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal } : { headers: H, signal: ctl.signal });
+    const txt = await r.text(); if (/^\s*</.test(txt)) throw new Error('offline'); return JSON.parse(txt); } finally { clearTimeout(t); }
+}
+const isNet = e => e.message === 'offline' || e.name === 'AbortError' || e instanceof TypeError;
+function setLive(on) { online = on; const l = $('#live'); l.className = 'live ' + (on ? 'on' : 'off'); l.querySelector('span').textContent = on ? 'n8n online · live' : 'n8n offline · recorded data'; }
+const ZC = { A: '#2A9D8F', B: '#8AB17D', C: '#F4A261', D: '#D62828' }, RC = { ok: '#2A9D8F', warning: '#F4A261', critical: '#D62828' };
+
+function renderKpis(p) {
+  const risk = p.assets.filter(a => a.risk !== 'ok' && a.id !== 'DP-1');
+  $('#kRisk').textContent = risk.length; $('#kRiskS').textContent = risk.map(a => a.id).join(', ') || 'all healthy';
+  $('#kOpen').textContent = p.kpi.open; $('#kAvoid').textContent = Number(p.kpi.avoided).toLocaleString('en');
+  $('#kLow').textContent = p.low_stock.length; $('#kLowS').textContent = p.low_stock.map(x => x.part_no).join(', ') || 'stock is fine';
+  $('#upd').textContent = (online ? 'Updated ' : 'Recorded ') + p.updated + ' Cairo time.';
+  $('#stock').innerHTML = p.low_stock.map(s => `<li><span><b>${esc(s.part_no)}</b> ${esc(s.name)}</span><span>${esc(s.stock)} left</span></li>`).join('') || '<li>Nothing at reorder level.</li>';
+}
+function renderPlan(p) {
+  const areas = [['MOLDING HALL', 30, 40, 420, 270], ['UTILITIES', 640, 40, 330, 560], ['PACKING', 30, 340, 580, 260], ['TEST BENCH', 470, 40, 150, 270]];
+  let s = areas.map(([n, x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#22333F" stroke="#3B5060" stroke-dasharray="6 5" rx="4"/><text x="${x + 12}" y="${y + 22}" style="font:600 11px var(--mono);fill:#6C8494;letter-spacing:.14em">${n}</text>`).join('');
+  s += `<path d="M30 320H970" stroke="#2C3D4A" stroke-width="2"/><text x="620" y="334" style="font:500 10px var(--mono);fill:#4E6575">FORKLIFT AISLE</text>`;
+  for (const a of p.assets) {
+    const x = 30 + a.map[0] / 100 * 940, y = 40 + a.map[1] / 100 * 560, c = RC[a.risk] || '#71808B', cls = a.risk === 'critical' ? 'crit' : a.risk === 'warning' ? 'warn' : '';
+    s += `<g class="mach ${cls} ${a.id === SEL ? 'sel' : ''}" data-id="${esc(a.id)}" tabindex="0" role="button" aria-label="${esc(a.name)}, health ${a.health}, ${a.risk}">
+      ${cls ? `<circle class="ring" cx="${x}" cy="${y}" r="20" stroke="${c}"/>` : ''}<circle class="core" cx="${x}" cy="${y}" r="20" fill="#0E1A24" stroke="${c}" stroke-width="4"/>
+      <text x="${x}" y="${y + 4}" text-anchor="middle">${esc(a.id)}</text>
+      <text x="${x}" y="${y + 40}" text-anchor="middle">${esc(a.name.toUpperCase())}</text><text class="s" x="${x}" y="${y + 55}" text-anchor="middle">${a.vib} mm/s · zone ${esc(a.zone)} · ${a.health}/100${a.status === 'tripped' ? ' · TRIPPED' : ''}</text></g>`;
+  }
+  $('#planSvg').innerHTML = s;
+  $('#planSvg').querySelectorAll('.mach').forEach(g => { const go = () => { SEL = g.dataset.id; renderPlan(P); renderDet(P); }; g.onclick = go; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+}
+function trendSvg(a) {
+  const ys = a.vib_hist; if (ys.length < 3) return '<p class="small">Collecting data since the last repair…</p>';
+  const W = 600, Hh = 150, n = ys.length, proj = a.rul_days != null && a.rul_days > 0 ? Math.min(30, Math.round(a.rul_days * (a.duty === '24/7' ? 24 : 16))) : 0;
+  const hi = Math.max(5, ...ys) + 0.3, X = i => 8 + i / (n - 1 + proj) * (W - 16), Y = v => Hh - 6 - v / hi * (Hh - 12);
+  const bands = [[0, 1.4, ZC.A], [1.4, 2.8, ZC.B], [2.8, 4.5, ZC.C], [4.5, hi, ZC.D]].map(([a1, b, c]) => `<rect x="0" y="${Y(b)}" width="${W}" height="${Y(a1) - Y(b)}" fill="${c}" opacity=".13"/>`).join('');
+  const path = ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+  const pj = proj ? `<path d="M${X(n - 1)} ${Y(ys[n - 1])} L${X(n - 1 + proj)} ${Y(4.5)}" stroke="#D62828" stroke-width="2" stroke-dasharray="5 4" fill="none"/><circle cx="${X(n - 1 + proj)}" cy="${Y(4.5)}" r="4" fill="#D62828"/>` : '';
+  return `<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Vibration trend">${bands}<line x1="0" x2="${W}" y1="${Y(4.5)}" y2="${Y(4.5)}" stroke="#D62828" stroke-dasharray="3 3"/><path d="${path}" fill="none" stroke="#0E1A24" stroke-width="2.4"/>${pj}</svg>
+   <div class="lbl"><span>last ${n} running hours · mm/s RMS</span><span>${proj ? `<span style="color:#D62828">— projected to zone D in ~${a.rul_days} days</span>` : 'no rising trend'}</span></div>`;
+}
+function renderDet(p) {
+  const a = p.assets.find(x => x.id === SEL) || p.assets[0];
+  const pos = v => Math.min(99, v < 1.4 ? v / 1.4 * 23.3 : v < 2.8 ? 23.3 + (v - 1.4) / 1.4 * 23.3 : v < 4.5 ? 46.6 + (v - 2.8) / 1.7 * 28.4 : 75 + Math.min(1, (v - 4.5) / 3) * 25);
+  const base = [a.base.vib * .55, a.base.vib * .2, a.base.vib * .15], mx = Math.max(...a.bands, ...base, 0.5);
+  const wo = p.work_orders.find(w => w.id === a.open_wo);
+  const dT = a.temp - a.base.temp, dI = a.base.current ? (a.current / a.base.current - 1) * 100 : 0;
+  $('#det').innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><h3>${esc(a.name)}</h3><div class="sub">${esc(a.id)} · ${esc(a.type)} · ${a.kw} kW · ${a.rpm} rpm · criticality ${esc(a.criticality)} · ${esc(a.duty)}</div></div><span class="tag r-${esc(a.risk)}">${esc(a.risk)}</span></div>
+   <div class="zonebar" aria-label="ISO 10816 zone ${a.zone}"><span style="background:${ZC.A}">A</span><span style="background:${ZC.B}">B</span><span style="background:${ZC.C}">C</span><span style="background:${ZC.D}">D</span><i style="left:${pos(a.vib)}%" data-v="${a.vib} mm/s"></i></div>
+   <div class="zl"><span>new</span><span>1.4</span><span>2.8 · long-term OK</span><span>4.5 · damage</span><span></span></div>
+   <div class="grid3"><div><small>Health</small><b style="color:${RC[a.risk]}">${a.health}</b><em>/100</em></div><div><small>To zone D</small><b>${a.rul_days == null ? '—' : a.rul_days + ' d'}</b><em> ${esc(a.trend)}</em></div><div><small>Status</small><b style="font-size:1rem">${esc(a.status)}</b></div>
+     <div><small>Temperature</small><b>${a.temp}°</b><em> ${dT >= 0 ? '+' : ''}${dT.toFixed(1)}</em></div><div><small>Current</small><b>${a.current} A</b><em> ${dI >= 0 ? '+' : ''}${dI.toFixed(0)}%</em></div><div><small>Last service</small><b style="font-size:1rem">${esc(a.last_maintenance)}</b></div></div>
+   <span class="kick">Spectrum vs healthy baseline (grey)</span>
+   <div class="spec">${['1x', '2x', 'HF'].map((l, i) => `<div><span class="n" style="height:${base[i] / mx * 95}%"></span><span class="b" style="height:${a.bands[i] / mx * 95}%;background:${a.bands[i] > base[i] * 2.5 ? '#F26B1D' : '#0E7C86'}"></span><span>${l} · ${a.bands[i]}</span></div>`).join('')}</div>
+   <div class="trend">${trendSvg(a)}</div>
+   ${wo ? `<p style="margin:14px 0 0"><span class="tag p-${esc(wo.priority)}">${esc(wo.priority)}</span> <b>${esc(wo.failure_mode)}</b> · ${esc(wo.id)} · ${esc(wo.status.replace('_', ' '))}</p>` : ''}`;
+}
+function renderWos(p) {
+  $('#wos').innerHTML = p.work_orders.slice(0, 9).map(w => `<div class="wo ${esc(w.priority)}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(w.asset)}</b><span class="tag s-${esc(w.status)}">${esc(w.status.replace('_', ' '))}</span></div>
+    <div class="m">${esc(w.id)} · ${esc(w.priority)} · ${esc(w.created_at)}${w.source === 'website' ? ' · website demo' : ''}</div><p><b>${esc(w.failure_mode)}</b>${w.confidence > 1 ? ` · AI ${w.confidence}%` : ''} · ${esc(w.parts || 'no parts')} · ~${w.est_hours} h</p><p>${esc(w.explanation).slice(0, 220)}${w.explanation.length > 220 ? '…' : ''}</p>
+    <div class="m">${w.status === 'done' ? 'Closed ' + esc(w.completed_at) + (w.root_cause ? ' · ' + esc(w.root_cause) : '') : 'Due ' + esc(w.due) + ' · ' + esc(w.tech)} · avoided ${Number(w.cost_avoided).toLocaleString('en')} EGP</div></div>`).join('') || '<p class="small">No work orders yet.</p>';
+}
+async function load() {
+  try { P = await api('masna-plant', null, 30000); if (!P.ok) throw new Error('offline'); setLive(true); }
+  catch { setLive(false); P = (await rec()).plant; }
+  renderKpis(P); renderPlan(P); renderDet(P); renderWos(P);
+}
+/* ---------- fault lab ---------- */
+const FAULTS = [['bearing', 'BRG', 'Bearing defect', 'Outer race damage, heat builds'], ['misalignment', '2X', 'Misalignment', 'Motor and pump shafts out of line'], ['imbalance', '1X', 'Imbalance', 'Impeller lost a piece'],
+  ['overheat', '°C', 'Overheating', 'Cooling fan blocked'], ['cavitation', 'CAV', 'Cavitation', 'Suction strainer clogged']];
+const NAME = Object.fromEntries(FAULTS.map(f => [f[0], f[2]]));
+const MATCH = { bearing: /bearing/i, misalignment: /misalign|looseness/i, imbalance: /imbalance|unbalance/i, overheat: /overheat|cooling|overload/i, cavitation: /cavitation/i };
+$('#faults').innerHTML = FAULTS.map(f => `<button class="fault" type="button" data-f="${f[0]}"><i>${f[1]}</i><span>${f[2]}<small>${f[3]}</small></span></button>`).join('');
+$('#faults').querySelectorAll('.fault').forEach(b => b.onclick = () => breakIt(b.dataset.f));
+function showFault(r, note) {
+  const x = r.readings, w = r.wo;
+  $('#youCard').innerHTML = `<span class="kick">What you broke</span><h4>${esc(NAME[r.injected] || r.injected)}</h4><p class="small">DP-1 after 14 hours of wear: ${x.vib} mm/s (zone ${esc(x.zone)}), bands 1x ${x.band_1x} · 2x ${x.band_2x} · HF ${x.band_hf}, ${x.temp} °C, ${x.current} A. Health ${x.health}/100.${note ? ' ' + esc(note) : ''}</p>`;
+  if (!w) { $('#aiCard').innerHTML = '<span class="kick">What the AI concluded</span><h4>—</h4>'; return; }
+  $('#aiCard').innerHTML = `<span class="kick">What the AI concluded · ${w.confidence}%</span><h4>${esc(w.failure_mode)}</h4><p class="small">${esc(w.explanation)}</p>
+    <ol class="steps">${String(w.steps).split(' | ').map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="small"><b>Parts:</b> ${esc(w.parts || 'none needed')} · <b>${esc(w.priority)}</b> · due ${esc(w.due)} · assigned to the demo technician</p>`;
+  const ok = (MATCH[r.injected] || /x^/).test(w.failure_mode);
+  const v = $('#verdict'); v.className = 'verdict show ' + (ok ? 'yes' : 'no');
+  v.textContent = ok ? `✓ The AI found it. ${w.id} is waiting in the technician app.` : `✗ The AI read it differently. Real signatures overlap; the technician records the true root cause when closing ${w.id}.`;
+}
+async function breakIt(f) {
+  $('#labErr').textContent = ''; $('#verdict').className = 'verdict'; $('#labWait').classList.add('show'); document.querySelectorAll('.fault').forEach(b => b.disabled = true);
+  try { if (online === false) throw new Error('offline'); const r = await api('masna-fault', { fault: f }, 120000);
+    if (!r.ok) { $('#labErr').innerHTML = esc(r.error) + (r.busy || /already has/.test(r.error) ? ' <a href="https://zesty-charting-overflow.ngrok-free.dev/webhook/masna-tech?t=T-DEMO&k=demo-tech" target="_blank" rel="noopener">Open the technician app ↗</a>' : ''); return; }
+    showFault(r); SEL = 'DP-1'; load();
+  } catch (e) { if (isNet(e)) { setLive(false); const R = await rec(); showFault(R.fault, '(Recorded run: the server is offline.)'); } else $('#labErr').textContent = e.message; }
+  finally { $('#labWait').classList.remove('show'); document.querySelectorAll('.fault').forEach(b => b.disabled = false); }
+}
+$('#refresh').onclick = () => load();
+/* ---------- copilot ---------- */
+const QS = ['الكمبروسر AC-1 صوته عالي، أوقفه ولا أكمل الوردية؟', 'IM-2 sounds rougher than usual. What should I check first?', 'Which machine should we service this weekend, and why?', 'إيه قطع الغيار اللي لازم نطلبها النهارده؟'];
+$('#qchips').innerHTML = QS.map((q, i) => `<button class="chip ${/[؀-ۿ]/.test(q) ? 'ar' : ''}" type="button" data-i="${i}">${esc(q)}</button>`).join('');
+$('#qchips').querySelectorAll('.chip').forEach(c => c.onclick = () => { $('#q').value = QS[c.dataset.i]; $('#q').focus(); });
+$('#askBtn').onclick = async () => {
+  const q = $('#q').value.trim(); $('#askErr').textContent = ''; if (q.length < 4) { $('#askErr').textContent = 'Please write a question.'; return; }
+  const b = $('#askBtn'); b.disabled = true; b.textContent = 'Thinking…';
+  try { if (online === false) throw new Error('offline'); const r = await api('masna-ask', { question: q }, 60000); if (!r.ok) throw new Error(r.error); $('#answer').textContent = r.answer; }
+  catch (e) { if (isNet(e)) { setLive(false); const r = (await rec()).ask; $('#q').value = r.question; $('#answer').textContent = r.answer; $('#askErr').textContent = 'The n8n server is offline, so this is a recorded answer.'; } else $('#askErr').textContent = e.message; }
+  finally { b.disabled = false; b.textContent = 'Ask'; }
+};
+load();
+
+/* ---------- workflow explorer (same as the other OMNA project pages) ---------- */
+const KIND={formTrigger:"Form",webhook:"Webhook",scheduleTrigger:"Schedule",errorTrigger:"On error",manualTrigger:"Manual",executeWorkflowTrigger:"Called by workflow"};
+const CAT=t=>/Trigger$|^webhook$/.test(t)?"trigger":/^(if|switch|filter|splitInBatches|merge|wait)$/.test(t)?"logic":/googleSheets|googleDrive|dataTable/i.test(t)?"data":/^httpRequest$/.test(t)?"ai":/telegram|gmail|form$|respondToWebhook/i.test(t)?"msg":t==="executeWorkflow"?"sub":"code";
+const GLY={trigger:["#F26B1D","T"],ai:["#7FD3D9","AI"],code:["#B9C6CF","JS"],logic:["#F4A261","IF"],data:["#3CE0A0","DB"],msg:["#8AB17D","@"],sub:["#7FD3D9","↳"]};
+const prettyType=t=>KIND[t]||t.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
+const sleep=ms=>new Promise(r=>setTimeout(r,matchMedia("(prefers-reduced-motion: reduce)").matches?0:ms));
+function wrap2(s,max=19){const w=s.split(" ");const L=[""];for(const x of w){if((L.at(-1)+" "+x).trim().length>max&&L.at(-1))L.push(x);else L[L.length-1]=(L.at(-1)+" "+x).trim()}if(L.length>2){L.length=2;L[1]=L[1].slice(0,max-1)+"…"}return L}
+let WFS=[], cur=null, playing=false;
+const shortName=w=>w.name.replace(/^Masna' \d · /,"");
+function draw(w){ cur=w; document.querySelectorAll("#wfTabs .tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.n===w.name));
+  const ns=w.nodes; const W=152,H=56,SX=1.15,SY=1.15,PAD=50;
+  const minX=Math.min(...ns.map(n=>n.x*SX)),minY=Math.min(...ns.map(n=>n.y*SY)); const pos={}; ns.forEach(n=>pos[n.n]={x:n.x*SX-minX+PAD,y:n.y*SY-minY+PAD});
+  const wd=Math.max(...Object.values(pos).map(q=>q.x))+W+PAD, ht=Math.max(...Object.values(pos).map(q=>q.y))+H+PAD;
+  let edges=""; w.edges.forEach(([s,t],i)=>{const a=pos[s],b=pos[t];if(!a||!b)return;let d;
+    const x1=a.x+W,y1=a.y+H/2,x2=b.x,y2=b.y+H/2; if(x2>x1+10){const c=Math.max(40,(x2-x1)/2);d=`M${x1},${y1} C${x1+c},${y1} ${x2-c},${y2} ${x2},${y2}`}else{const low=Math.max(a.y,b.y)+H+30;d=`M${x1},${y1} C${x1+50},${y1} ${x1+50},${low} ${x1},${low} L${x2},${low} C${x2-50},${low} ${x2-50},${y2} ${x2},${y2}`}
+    edges+=`<path class="edge" data-e="${i}" d="${d}"/>`});
+  const nodes=ns.map(n=>{const q=pos[n.n];const [col,gl]=GLY[CAT(n.t)];const L=wrap2(n.n);return `<g class="node" tabindex="0" role="button" aria-label="${esc(n.n)}" data-n="${esc(n.n)}" transform="translate(${q.x},${q.y})"><rect class="box" width="${W}" height="${H}" rx="4"/><rect x="9" y="${H/2-11}" width="22" height="22" rx="3" fill="${col}" opacity=".18"/><text class="gl" x="20" y="${H/2+3}" text-anchor="middle" fill="${col}">${gl}</text>${L.map((l,i)=>`<text x="38" y="${(L.length===1?24:18)+i*13}">${esc(l)}</text>`).join("")}<text class="ty" x="38" y="${H-9}">${esc(prettyType(n.t)).slice(0,24)}</text></g>`}).join("");
+  $("#canvas").innerHTML=`<svg width="${Math.round(wd*.78)}" height="${Math.round(ht*.78)}" viewBox="0 0 ${wd} ${ht}" role="img" aria-label="${esc(w.name)}">${edges}${nodes}</svg>`;
+  $("#canvas").querySelectorAll(".node").forEach(el=>{const f=()=>inspect(w,el.dataset.n,el);el.onclick=f;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
+  const starts=ns.filter(n=>CAT(n.t)==="trigger");
+  $("#startSel").innerHTML=starts.map(n=>`<option>${esc(n.n)}</option>`).join("");
+  $("#play").onclick=()=>play(w); const dl=$("#dl"); dl.href=w.file; dl.setAttribute("download",w.file);
+  $("#log").innerHTML=`<li class="empty">Press Play to follow a run.</li>`;
+  $("#inspect").innerHTML=`<b>${esc(w.name)}</b><span class="nt">${ns.length} nodes · ${w.active?"published":"run once by hand"} in n8n. Click a node to read about it.</span>`;
+}
+function describe(n){ const bits=[]; const k=prettyType(n.t); if(n.d) bits.push(n.d.slice(0,180)); if(n.form) bits.push("Form: "+(n.form.title||"")+" · "+n.form.fields.length+" fields"); if(n.hook) bits.push(n.hook.method+" /webhook/"+n.hook.path); return {k,txt:bits.join(" · ")} }
+function inspect(w,name,el){ const n=w.nodes.find(x=>x.n===name); document.querySelectorAll(".node.sel").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); const {k,txt}=describe(n);
+  const ins=w.edges.filter(e=>e[1]===name).map(e=>e[0]), outs=w.edges.filter(e=>e[0]===name).map(e=>e[1]);
+  $("#inspect").innerHTML=`<span class="ey">${esc(k)}</span><b>${esc(n.n)}</b>${txt?`<span class="nt">${esc(txt)}</span>`:""}${ins.length?`<span class="nt"><b>From:</b> ${ins.map(esc).join(", ")}</span>`:""}${outs.length?`<span class="nt"><b>To:</b> ${outs.map(esc).join(", ")}</span>`:""}`; }
+async function play(w){ if(playing) return; playing=true; $("#play").disabled=true;
+  const start=$("#startSel").value; const svg=$("#canvas svg"); svg.querySelectorAll(".node").forEach(g=>g.classList.add("dim")); svg.querySelectorAll(".edge").forEach(e=>e.classList.remove("run"));
+  $("#log").innerHTML=""; const seen=new Set([start]); let frontier=[start]; let stepN=0;
+  while(frontier.length&&stepN<60){ const next=[];
+    for(const name of frontier){ const g=svg.querySelector(`.node[data-n="${CSS.escape(name)}"]`); if(g){g.classList.remove("dim");g.classList.add("run");g.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})}
+      const n=w.nodes.find(x=>x.n===name); const {k,txt}=describe(n); const li=document.createElement("li"); li.innerHTML=`<i></i><div><span class="k">${esc(name)}</span> <span class="v">· ${esc(txt||k)}</span></div>`; $("#log").appendChild(li); $("#log").scrollTop=1e6; stepN++;
+      w.edges.forEach((e,i)=>{ if(e[0]===name){ svg.querySelector(`.edge[data-e="${i}"]`)?.classList.add("run"); if(!seen.has(e[1])){seen.add(e[1]);next.push(e[1])} } });
+      await sleep(260); }
+    frontier=next; }
+  const li=document.createElement("li"); li.innerHTML=`<i style="background:#3CE0A0"></i><div><span class="k">Done</span> <span class="v">· ${stepN} nodes on this path</span></div>`; $("#log").appendChild(li);
+  playing=false; $("#play").disabled=false; }
+fetch("masna.json").then(r=>r.json()).then(d=>{ WFS=d.projects["Masna' · Predictive Maintenance"]||[];
+  $("#wfTabs").innerHTML=WFS.map(w=>`<button class="tab" role="tab" type="button" data-n="${esc(w.name)}">${esc(shortName(w))}</button>`).join("");
+  $("#wfTabs").querySelectorAll(".tab").forEach(t=>t.onclick=()=>draw(WFS.find(w=>w.name===t.dataset.n)));
+  draw(WFS.find(w=>/Engine/.test(w.name))||WFS[0]);
+}).catch(()=>{ $("#canvas").innerHTML='<p class="small" style="padding:20px;color:#9FB2BF">The workflow drawings could not be loaded.</p>'; });
+</script>
+</body>
+</html>

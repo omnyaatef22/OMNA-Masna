@@ -13,7 +13,7 @@
      ]
     }
    },
-   "id": "674663f2-e3a2-404d-abb3-77186c8d840f",
+   "id": "4c1161d3-a01d-4c58-8970-413e5c731dc3",
    "name": "Every Morning 05:45",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.3,
@@ -36,7 +36,7 @@
     },
     "options": {}
    },
-   "id": "26471931-9c4a-455b-b9e7-cf33d1feba3c",
+   "id": "18e6989d-b7ff-460e-8735-3c66deadb933",
    "name": "Brief Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -51,8 +51,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 3,
-   "waitBetweenTries": 5000,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
@@ -69,7 +69,7 @@
     },
     "options": {}
    },
-   "id": "c78c579d-302b-4305-82b3-4c4e79ca9d8e",
+   "id": "fb1220ee-1dd7-41d5-a266-84afceedbe71",
    "name": "Brief Work Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -84,8 +84,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 3,
-   "waitBetweenTries": 5000,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
@@ -102,7 +102,7 @@
     },
     "options": {}
    },
-   "id": "0df0122c-ae62-48c5-a52e-2bdab8da5280",
+   "id": "fcbfce37-c35f-453e-a96e-936ce9006926",
    "name": "Brief Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -117,15 +117,15 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 3,
-   "waitBetweenTries": 5000,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Brief Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// Before the first shift: every machine's health, what is at risk, and today's open jobs.\nconst A = $('Brief Assets').all().map(i => i.json).filter(a => a.asset_id && a.asset_id !== 'DP-1');\nconst W = $('Brief Work Orders').all().map(i => i.json).filter(w => w.wo_id && ['open', 'in_progress'].includes(w.status) && w.source !== 'website');\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst c = { ok: '#2A9D8F', warning: '#F26B1D', critical: '#D62828' };\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:680px\"><h2>🏭 Shift briefing · ${esc(S.plant_name)}</h2><table style=\"border-collapse:collapse;width:100%\">` +\n  A.sort((x, y) => Number(x.health) - Number(y.health)).map(a => `<tr><td style=\"padding:6px;border-bottom:1px solid #eee\"><b>${esc(a.name)}</b><br><small>${esc(a.asset_id)} · ${esc(a.status)}</small></td><td style=\"padding:6px;border-bottom:1px solid #eee;color:${c[a.risk] || '#555'}\"><b>${esc(a.health)}/100</b> · zone ${esc(a.zone)}</td><td style=\"padding:6px;border-bottom:1px solid #eee\">${esc(a.vib)} mm/s · ${esc(a.temp)} °C${a.rul_days !== '' ? '<br><small>~' + esc(a.rul_days) + ' days to zone D</small>' : ''}</td></tr>`).join('') +\n  `</table><h3>Open work orders (${W.length})</h3>` + (W.map(w => `<p><b>${esc(w.priority)}</b> ${esc(w.asset)} · ${esc(w.failure_mode)} · ${esc(w.assigned_to)} · due ${esc(w.due)}</p>`).join('') || '<p>None.</p>') + '</div>';\nconst risky = A.filter(a => a.risk !== 'ok');\nreturn [{ json: { html, to: S.planner_email, chat: S.telegram_chat_id || '', tg: `🏭 <b>Shift briefing</b>\\n${risky.length ? risky.map(a => (a.risk === 'critical' ? '🔴 ' : '🟠 ') + esc(a.name) + ' ' + a.health + '/100').join('\\n') : '🟢 All machines healthy'}\\n🛠️ ${W.length} open work orders` } }];"
    },
-   "id": "9bd4f965-d000-4bdc-a87d-4b98a6111400",
+   "id": "a3dc326b-726d-4791-9d3d-74535ff974d4",
    "name": "Shift Briefing",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -144,7 +144,7 @@
      "appendAttribution": false
     }
    },
-   "id": "3321a94f-d3c3-4c3a-b685-9091a1778114",
+   "id": "5bc7a00a-c938-40cc-b2b8-1496e2720003",
    "name": "Email Briefing",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -170,7 +170,7 @@
      },
      "conditions": [
       {
-       "id": "c4972745-8167-415f-948c-57f22610ec01",
+       "id": "4ffe5608-8fc4-45a1-9dca-b2c66f53be45",
        "leftValue": "={{ !!$('Shift Briefing').first().json.chat }}",
        "rightValue": "",
        "operator": {
@@ -184,7 +184,7 @@
     },
     "options": {}
    },
-   "id": "b3222146-b3a2-44d3-b14d-03a2381b8842",
+   "id": "1cbc493a-792b-49e7-84ea-57b17c4d52f2",
    "name": "Telegram Set?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -202,7 +202,7 @@
      "parse_mode": "HTML"
     }
    },
-   "id": "2f30ca32-1437-42df-a2b8-b8fe38d58739",
+   "id": "761c6b1e-95ce-48c4-bc47-715f43450033",
    "name": "Briefing on Telegram",
    "type": "n8n-nodes-base.telegram",
    "typeVersion": 1.2,
@@ -232,7 +232,7 @@
      ]
     }
    },
-   "id": "40178d94-1ee0-4c70-baae-64079f03be22",
+   "id": "34c1eb35-e384-4b75-aa5f-98a4579cf2b7",
    "name": "Sunday 08:30",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.3,
@@ -255,7 +255,7 @@
     },
     "options": {}
    },
-   "id": "df29aaa8-f4ef-41c4-bbc5-083a76d36bd3",
+   "id": "37298006-256c-48f8-8344-e1d461d41172",
    "name": "KPI Work Orders",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -270,8 +270,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 3,
-   "waitBetweenTries": 5000,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
@@ -288,7 +288,7 @@
     },
     "options": {}
    },
-   "id": "3b69e05e-bbf9-4d44-bff3-5a0d90adeaa0",
+   "id": "140c4afd-584d-4d38-a89a-179dde646928",
    "name": "KPI Assets",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -303,8 +303,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 3,
-   "waitBetweenTries": 5000,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
@@ -321,7 +321,7 @@
     },
     "options": {}
    },
-   "id": "01f61dee-fbe9-4ffb-a257-189d86c8d8b6",
+   "id": "00e8a1b6-e9ca-4917-8cd0-5571f737b4d7",
    "name": "KPI Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -336,15 +336,15 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 3,
-   "waitBetweenTries": 5000,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('KPI Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// Maintenance KPIs for the week: planned share, MTTR, availability, and downtime cost avoided by catching faults early.\nconst from = $now.setZone('Africa/Cairo').minus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst W = $('KPI Work Orders').all().map(i => i.json).filter(w => w.wo_id && w.source !== 'website' && String(w.created_at) >= from);\nconst done = W.filter(w => w.status === 'done');\nconst mttr = done.length ? done.reduce((s, w) => s + num(w.downtime_min), 0) / done.length / 60 : 0;\nconst A = $('KPI Assets').all().map(i => i.json).filter(a => a.asset_id && a.asset_id !== 'DP-1');\nconst down = done.reduce((s, w) => s + num(w.downtime_min), 0) / 60, hours = A.reduce((s, a) => s + (a.duty === '24/7' ? 168 : 96), 0);\nconst avail = hours ? (1 - down / hours) * 100 : 100;\nconst avoided = W.reduce((s, w) => s + num(w.cost_avoided), 0);\nconst modes = W.reduce((m, w) => (m[w.failure_mode] = (m[w.failure_mode] || 0) + 1, m), {});\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:640px\"><h2>📈 Weekly maintenance KPIs · ${S.plant_name}</h2>\n<p><b>${W.length}</b> predictive work orders · <b>${done.length}</b> closed · MTTR <b>${mttr.toFixed(1)} h</b> · availability <b>${avail.toFixed(1)}%</b></p>\n<p>Downtime cost avoided by repairing before breakdown: <b>${avoided.toLocaleString('en')} EGP</b></p>\n<p>Failure modes: ${Object.entries(modes).map(([k, v]) => k + ' (' + v + ')').join(', ') || 'none'}</p></div>`;\nreturn [{ json: { html, to: S.planner_email } }];"
    },
-   "id": "0681bfb4-34e2-44df-af9c-bc85e66dcdbb",
+   "id": "f8b2559d-f355-456e-b666-738ea55063fe",
    "name": "Weekly KPIs",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -363,7 +363,7 @@
      "appendAttribution": false
     }
    },
-   "id": "906ad9a4-d1fa-4f32-99b9-5619633e12d0",
+   "id": "97d37cbf-3ffd-4d68-8a30-4063d4441cf3",
    "name": "Email KPIs",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -380,7 +380,7 @@
   },
   {
    "parameters": {},
-   "id": "ec8af7df-d1be-494c-8125-3c87eff13f96",
+   "id": "9f86d9ef-1b0f-4b9f-ae6a-1b494a2be291",
    "name": "When Any Masna' Workflow Fails",
    "type": "n8n-nodes-base.errorTrigger",
    "typeVersion": 1,
@@ -393,7 +393,7 @@
    "parameters": {
     "jsCode": "const e = $json.execution || {}, wf = $json.workflow || {};\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), workflow: wf.name || '', node: e.lastNodeExecuted || '', message: String(e.error?.message || 'Unknown error').slice(0, 500) } }];"
    },
-   "id": "6f78b947-4656-4c12-8dbb-3fa723159704",
+   "id": "2d16805c-80ae-4ad4-9c3a-8c26fecb0418",
    "name": "Error Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -427,7 +427,7 @@
      "useAppend": true
     }
    },
-   "id": "101d83bb-0eaf-478a-8d4e-a31901c45b13",
+   "id": "030f9579-34fc-421e-b080-24b9151bda17",
    "name": "Log Error",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -441,8 +441,8 @@
     }
    },
    "retryOnFail": true,
-   "maxTries": 3,
-   "waitBetweenTries": 5000
+   "maxTries": 4,
+   "waitBetweenTries": 15000
   },
   {
    "parameters": {
@@ -458,7 +458,7 @@
     },
     "options": {}
    },
-   "id": "3a4cff34-ec80-42ea-9872-66c1f7e977d7",
+   "id": "b6e1c18d-e4b0-46dc-89ce-4967a3118d4a",
    "name": "Alert Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -473,8 +473,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 3,
-   "waitBetweenTries": 5000,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
@@ -487,7 +487,7 @@
      "appendAttribution": false
     }
    },
-   "id": "e4cfeb16-4585-4c3f-866a-4d0f6a5a0722",
+   "id": "d6220b34-1bf5-4315-a32d-7327c6dc51dd",
    "name": "Email Error",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
